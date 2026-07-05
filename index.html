@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ספירת מלאי ממוקדת</title>
+    <link rel="stylesheet" href="./style.css">
+    <script src="./short.js"></script>
+</head>
+
+<body>
+
+    <div class="app-container">
+        <div class="header">
+            <h1>מערכת ספירת מלאי</h1>
+            <button class="btn-edit-mode" id="openEditBtn">עדכן כמות ידנית</button>
+            <button class="btn-edit-mode" id="connectFileBtn" onclick="setupLiveBackup()">חבר לקובץ</button>
+        </div>
+
+        <div class="input-section catalog-section" style="background: #e9ecef; border-color: #ced4da;">
+            <label for="csvInput" style="box-shadow: #e9ecef;">טען קטלוג מוצרים התחלתי (CSV)</label>
+            <input type="file" id="csvInput" accept=".csv" style="display: none;">
+            <small style="color: #6c757d; margin-top: 5px;">פורמט נדרש: עמודה A ברקוד, עמודה B שם מוצר</small>
+        </div>
+
+        <!-- לולאת ההזנה הראשית (הוספה מצטברת) -->
+        <div class="input-section">
+            <div class="input-group barcode">
+                <label for="barcodeInput">סרוק ברקוד</label>
+                <input type="text" id="barcodeInput" autocomplete="off" autofocus placeholder="המתן לסריקה...">
+            </div>
+            <div class="input-group quantity">
+                <label for="qtyInput">כמות להוספה</label>
+                <input type="number" id="qtyInput" value="1" min="1">
+            </div>
+            <button class="btn-add" id="addBtn">הוסף למלאי</button>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ברקוד</th>
+                        <th>כמות נספרה</th>
+                    </tr>
+                </thead>
+                <tbody id="inventoryBody">
+                    <!-- שורות המלאי יתווספו לכאן אוטומטית -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="actions" style="display: flex;">
+            <button class="btn-export" id="saveToFile">שלח לקובץ
+                גיבוי</button>
+            <button class="btn-export" id="exportBtn">סיום ספירה וייצוא</button>
+        </div>
+    </div>
+
+    <!-- פופאפ עדכון כמות (דריסה) -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal-content app-container">
+            <div class="header">
+                <h1 style="color: #d39e00;">עדכון כמות למוצר</h1>
+                <button class="close-btn" id="closeModalBtn">&times;</button>
+            </div>
+
+            <div id="editWarning" class="edit-visuals">
+                שים לב: פעולה זו תדרוס את הכמות הקיימת במקום להוסיף עליה!
+            </div>
+
+            <div class="input-section" style="background: #fffdf5; border-color: #ffeeba;">
+                <div class="input-group">
+                    <label for="modalBarcode">ברקוד</label>
+                    <input type="text" id="modalBarcode" autocomplete="off" placeholder="הקלד או סרוק לחיפוש...">
+                </div>
+                <div class="input-group">
+                    <label for="modalName">שם מוצר</label>
+                    <!-- השדה הזה מנוטרל כרגע כי אין לנו קטלוג טעון בגרסה העצמאית הזו -->
+                    <input type="text" id="modalName" disabled placeholder="ללא שם - טרם נטען קטלוג">
+                </div>
+                <div class="input-group">
+                    <label for="modalQty">כמות מדויקת (מעודכנת)</label>
+                    <input type="number" id="modalQty" min="0" placeholder="הזן כמות חדשה...">
+                </div>
+                <button class="btn-add" id="modalSaveBtn" style="background: #ffc107; color: #000;">שמור
+                    ועדכן</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="./script.js"></script>
+    <script src="./csv.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <script src="./db.js"></script>
+
+</body>
+
+</html>
