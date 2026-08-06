@@ -1,155 +1,274 @@
-/* איפוס והגדרות בסיסיות */
-* {
-    box-sizing: border-box;
-}
+/* style.css - עיצוב מבני ורכיבים ייעודיים למערכת המלאי */
+/* העיצוב מסתמך על המשתנים ומחלקות השירות שהוגדרו ב-base.css */
 
 body {
+    background-color: var(--bg-color);
+    color: var(--text-color);
     font-family: system-ui, -apple-system, sans-serif;
-    background-color: #f0f2f5;
     margin: 0;
-    padding: 20px;
-    color: #1c1e21;
+    padding: clamp(10px, 3vw, 30px);
+    display: flex;
+    justify-content: center;
 }
+
+/* =========================================
+  מעטפת האפליקציה והמסכים
+========================================= */
 
 .app-container {
-    max-width: 600px;
-    margin: 0 auto;
+    width: 100%;
+    max-width: 650px;
     background: white;
-    padding: 30px;
     border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
     position: relative;
+    min-height: 80vh;
+
+    /* ניהול מסכים SPA */
+    & .screen {
+        display: none;
+        padding: 30px;
+
+        &.active {
+            display: block;
+            animation: slideFadeIn 0.4s ease-out forwards;
+        }
+    }
+
+    /* אזור כותרת עליון */
+    & .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid var(--light);
+
+        & h1 {
+            margin: 0;
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+    }
 }
 
-/* כותרת */
-.header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 25px;
-    border-bottom: 2px solid #f0f2f5;
-    padding-bottom: 15px;
-}
+/* =========================================
+  רכיבי קלט (Inputs & Forms)
+========================================= */
 
-.header h1 {
-    margin: 0;
-    font-size: 22px;
-    color: #0056b3;
-}
-
-/* כפתור עריכה ראשי */
-.btn-edit-mode {
-    background: #ffc107;
-    color: #000;
-    border: none;
-    padding: 8px 15px;
-    border-radius: 6px;
-    font-weight: bold;
-    cursor: pointer;
-    font-size: 14px;
-    transition: background 0.2s;
-}
-
-.btn-edit-mode:hover {
-    background: #e0a800;
-}
-
-/* אזור ההזנה - עכשיו אחד מתחת לשני */
 .input-section {
+    background: var(--light);
+    border: 1px solid color-mix(in srgb, var(--light) 80%, black);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 20px;
     display: flex;
     flex-direction: column;
     gap: 15px;
-    margin-bottom: 25px;
-    background: #f8f9fa;
-    padding: 20px;
-    border-radius: 8px;
-    border: 1px solid #e9ecef;
+
+    &.catalog-section {
+        background: color-mix(in srgb, var(--info) 10%, white);
+        border-color: color-mix(in srgb, var(--info) 30%, white);
+    }
+
+    & .input-group {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+
+        & label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--dark);
+        }
+
+        & input:not([type='checkbox']),
+        & select {
+            padding: 12px 15px;
+            font-size: 1.1rem;
+            border: 2px solid #ddd;
+            border-radius: var(--radius);
+            background: white;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            outline: none;
+            flex-grow: 1;
+            min-width: none;
+
+            &:focus {
+                border-color: var(--primary);
+                box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
+            }
+
+            &:disabled {
+                background: #f1f3f5;
+                cursor: not-allowed;
+                color: var(--secondary);
+            }
+        }
+    }
 }
 
-.input-group {
-    display: flex;
-    flex-direction: column;
+/* =========================================
+  לוח בקרה (Dashboard Bar) לנתוני ספירה
+========================================= */
+
+.dashboard-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    background: color-mix(in srgb, var(--primary) 5%, white);
+    border: 1px solid color-mix(in srgb, var(--primary) 20%, white);
+    padding: 15px;
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+
+    & span {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        font-size: 0.85rem;
+        color: var(--secondary);
+
+        & strong,
+        & [id^="stat"] {
+            font-size: 1.25rem;
+            color: var(--primary);
+            font-weight: bold;
+            margin-top: 4px;
+        }
+    }
 }
 
-label {
-    font-weight: 600;
-    margin-bottom: 8px;
-    font-size: 14px;
-}
+/* =========================================
+  טבלת מלאי (מותאמת לעבודה רציפה וקריאה)
+========================================= */
 
-input {
-    padding: 12px;
-    font-size: 18px;
-    border: 2px solid #ced4da;
-    border-radius: 6px;
-    outline: none;
-    transition: border-color 0.2s;
-}
-
-input:focus {
-    border-color: #0056b3;
-}
-
-input:disabled {
-    background: #e9ecef;
-    cursor: not-allowed;
-}
-
-button.btn-add {
-    padding: 12px 20px;
-    font-size: 18px;
-    cursor: pointer;
-    border: none;
-    border-radius: 6px;
-    font-weight: bold;
-    transition: background 0.2s;
-    background: #0056b3;
-    color: white;
-    margin-top: 10px;
-}
-
-button.btn-add:hover {
-    background: #004494;
-}
-
-/* טבלת המלאי */
 .table-container {
-    max-height: 300px;
+    max-height: 350px;
     overflow-y: auto;
     border: 1px solid #dee2e6;
-    border-radius: 6px;
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+    background: white;
+
+    & table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: right;
+    }
+
+    & th {
+        background-color: var(--light);
+        color: var(--dark);
+        font-weight: 600;
+        padding: 12px 15px;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        border-bottom: 2px solid #dee2e6;
+    }
+
+    & td {
+        padding: 12px 15px;
+        border-bottom: 1px solid #eee;
+        color: var(--text-color);
+    }
+
+    & tbody tr {
+        transition: background-color 0.2s;
+
+        &:hover {
+            background-color: color-mix(in srgb, var(--primary) 5%, white);
+        }
+
+        /* אנימציה לשורה שנוספה הרגע/עודכנה */
+        &.highlight-row {
+            animation: highlightFade 1.5s ease-out;
+        }
+    }
 }
 
-table {
-    width: 100%;
-    border-collapse: collapse;
+/* =========================================
+  מודאלים (Popups)
+========================================= */
+
+.modal-overlay {
+    display: none;
+    /* הופך ל-flex באמצעות class active */
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(3px);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+
+    &.active {
+        display: flex;
+        animation: fadeIn 0.2s;
+    }
+
+    & .modal-content {
+        background: white;
+        width: 100%;
+        max-width: 500px;
+        border-radius: 12px;
+        padding: 30px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        position: relative;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    & .close-btn {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        cursor: pointer;
+        color: var(--secondary);
+        transition: color 0.2s;
+
+        &:hover {
+            color: var(--danger);
+        }
+    }
 }
 
-th,
-td {
-    padding: 12px 15px;
-    text-align: right;
-    border-bottom: 1px solid #dee2e6;
+/* =========================================
+  אנימציות
+========================================= */
+
+@keyframes slideFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
-th {
-    background-color: #f8f9fa;
-    position: sticky;
-    top: 0;
-    z-index: 1;
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
 }
 
-tr:hover {
-    background-color: #f1f3f5;
-}
-
-.highlight-row {
-    animation: highlight 1s ease-out;
-}
-
-@keyframes highlight {
+@keyframes highlightFade {
     0% {
-        background-color: #d4edda;
+        background-color: color-mix(in srgb, var(--success) 30%, white);
     }
 
     100% {
@@ -157,91 +276,226 @@ tr:hover {
     }
 }
 
-/* עיצוב הפופאפ (Modal) */
-.modal-overlay {
-    display: none;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.5);
-    z-index: 1000;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/*===========================
+            css חדש
+============================*/
+
+
+
+/* --- דף הבית החדש --- */
+.home-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 40px;
+}
+
+.app-logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.app-logo .icon {
+    font-size: 2.5rem;
+}
+
+.app-logo h1 {
+    margin: 0;
+    font-size: 1.4rem;
+    color: var(--primary);
+}
+
+.status-text {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--secondary);
+}
+
+.icon-btn {
+    background: var(--light);
+    border: none;
+    font-size: 1.5rem;
+    padding: 10px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.icon-btn:hover {
+    transform: rotate(45deg);
+    background: #eee;
+}
+
+/* הכפתור המרכזי הענק */
+.hero-section {
+    display: flex;
+    justify-content: center;
+    padding: 20px 0;
+    margin-bottom: 40px;
+}
+
+.btn-main-action {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    border: none;
+    background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+    color: white;
+    display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-}
-
-.modal-overlay.active {
-    display: flex;
-}
-
-.modal-content {
-    width: 100%;
-    max-width: 500px;
-    margin: 20px;
-    /* שימוש במחלקת app-container גם כאן לאחידות */
-}
-
-.close-btn {
-    background: none;
-    border: none;
-    font-size: 24px;
     cursor: pointer;
-    color: #6c757d;
+    box-shadow: 0 15px 35px color-mix(in srgb, var(--primary) 30%, transparent);
+    transition: transform 0.2s, box-shadow 0.2s;
 }
 
-/* ויזואליה למצב עריכה בתוך הפופאפ */
-.edit-visuals {
-    display: none;
-    background: #fff3cd;
-    color: #856404;
-    padding: 10px;
-    border-radius: 6px;
-    margin-bottom: 15px;
+.btn-main-action:active {
+    transform: scale(0.95);
+}
+
+.btn-main-action .btn-icon {
+    font-size: 3rem;
+    margin-bottom: 10px;
+}
+
+.btn-main-action .btn-text {
     font-weight: bold;
-    border: 1px solid #ffeeba;
-    text-align: center;
+    font-size: 1.1rem;
 }
 
-.edit-visuals.active {
-    display: block;
-}
-
-/* אזור סיום */
-.actions {
-    margin-top: 20px;
-    display: flex;
-    justify-content: flex-end;
-}
-
-.btn-export {
-    background: #28a745;
-    color: white;
+/* אנימציית דופק עדינה מסביב לכפתור */
+.pulse-ring {
+    position: absolute;
     width: 100%;
-    padding: 15px;
-    font-size: 18px;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: bold;
+    height: 100%;
+    border-radius: 50%;
+    border: 4px solid var(--primary);
+    animation: pulse 2s infinite;
 }
 
-.btn-export:hover {
-    background: #218838;
-}
-
-.catalog-section {
-    label {
-        & {
-            box-shadow: 5px 5px 15px 0px #d0d0d0;
-            padding: 10px;
-            border-radius: 6px;
-            transition: all 0.3s;
-        }
-
-        &:hover {
-            transform: translateY(-3px) scale(1.01);
-            box-shadow: 5px 5px 15px 0px #a5a5a5;
-        }
+@keyframes pulse {
+    0% {
+        transform: scale(1);
+        opacity: 0.5;
     }
+
+    100% {
+        transform: scale(1.4);
+        opacity: 0;
+    }
+}
+
+/* רשת כפתורים למטה */
+.action-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.action-card {
+    background: white;
+    border: 1px solid #eee;
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.action-card:hover {
+    background: var(--light);
+    transform: translateY(-3px);
+    border-color: var(--primary);
+}
+
+.action-card .card-icon {
+    font-size: 1.8rem;
+    margin-bottom: 8px;
+}
+
+.action-card .card-title {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--dark);
+}
+
+.action-card.hidden {
+    display: none;
+}
+
+/* עיצוב מתגי iOS להגדרות */
+.ios-switch {
+    appearance: none;
+    width: 45px;
+    height: 24px;
+    background: #ccc;
+    border-radius: 20px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.3s;
+}
+
+.ios-switch:checked {
+    background: var(--success);
+}
+
+.ios-switch::before {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    background: white;
+    border-radius: 50%;
+    top: 2px;
+    left: 2px;
+    transition: transform 0.3s;
+}
+
+.ios-switch:checked::before {
+    transform: translateX(21px);
+}
+
+.export-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.export-opt {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 15px;
+    border-radius: 12px;
+    border: 1px solid #eee;
+    background: white;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.export-opt:hover {
+    background: var(--light);
+    border-color: var(--primary);
 }

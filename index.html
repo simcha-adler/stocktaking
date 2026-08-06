@@ -5,96 +5,300 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ספירת מלאי ממוקדת</title>
+    <link rel="stylesheet" href="./lib.css">
     <link rel="stylesheet" href="./style.css">
-    <script src="./short.js"></script>
+    <link rel="stylesheet" href="./lib/userFeedback.css">
+    <link rel="manifest" href="./manifest.json">
+    <!-- רצוי להוסיף גם את שורת המטא הזו כדי לצבוע את שורת המצב במובייל/טאבלט -->
+    <meta name="theme-color" content="#0056b3">
+    <script src="./lib/short.js"></script>
 </head>
 
 <body>
 
     <div class="app-container">
-        <div class="header">
-            <h1>מערכת ספירת מלאי</h1>
-            <button class="btn-edit-mode" id="openEditBtn">עדכן כמות ידנית</button>
-            <button class="btn-edit-mode" id="connectFileBtn" onclick="setupLiveBackup()">חבר לקובץ</button>
-        </div>
 
-        <div class="input-section catalog-section" style="background: #e9ecef; border-color: #ced4da;">
-            <label for="csvInput" style="box-shadow: #e9ecef;">טען קטלוג מוצרים התחלתי (CSV)</label>
-            <input type="file" id="csvInput" accept=".csv" style="display: none;">
-            <small style="color: #6c757d; margin-top: 5px;">פורמט נדרש: עמודה A ברקוד, עמודה B שם מוצר</small>
-        </div>
-
-        <!-- לולאת ההזנה הראשית (הוספה מצטברת) -->
-        <div class="input-section">
-            <div class="input-group barcode">
-                <label for="barcodeInput">סרוק ברקוד</label>
-                <input type="text" id="barcodeInput" autocomplete="off" autofocus placeholder="המתן לסריקה...">
+        <!-- =============== מסך הבית המשופר ============ -->
+        <div id="homeScreen" class="screen active">
+            <div class="home-header">
+                <div class="app-logo">
+                    <span class="icon">📦</span>
+                    <div>
+                        <h1>ספירת מלאי</h1>
+                        <p id="catalogStatus" class="status-text">טוען נתונים...</p>
+                    </div>
+                </div>
+                <button class="icon-btn" id="openSettingsBtn" title="הגדרות">⚙️</button>
             </div>
-            <div class="input-group quantity">
-                <label for="qtyInput">כמות להוספה</label>
-                <input type="number" id="qtyInput" value="1" min="1">
+            <button id="installAppBtn"
+                style="display: none; background: #000; color: #fff; padding: 8px 15px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
+                ⬇️ התקן תוכנה למחשב
+            </button>
+            <!-- הכפתור המרכזי -->
+            <div class="hero-section">
+                <button id="startScanBtn" class="btn-main-action">
+                    <div class="pulse-ring"></div>
+                    <span class="btn-icon">🚀</span>
+                    <span class="btn-text">התחל ספירה חדשה</span>
+                </button>
             </div>
-            <button class="btn-add" id="addBtn">הוסף למלאי</button>
+
+            <!-- רשת כפתורי פעולה -->
+            <div class="action-grid">
+                <!-- מופיע רק כשאין קטלוג -->
+                <div id="loadCatalogArea" class="action-card hidden">
+                    <label for="csvInput" style="display: flex;flex-direction: column;align-items: center;">
+                        <span class="card-icon">📁</span>
+                        <span class="card-title">טען קטלוג</span>
+                        <input type="file" id="csvInput" accept=".csv" hidden>
+                    </label>
+                </div>
+
+                <!-- מופיע רק אם לא מחובר לגיבוי -->
+                <button id="connectBackupBtn" class="action-card">
+                    <span class="card-icon">☁️</span>
+                    <span class="card-title">חבר גיבוי חי</span>
+                </button>
+
+                <button id="openExportMenuBtn" class="action-card">
+                    <span class="card-icon">📥</span>
+                    <span class="card-title">ייצוא נתונים</span>
+                </button>
+            </div>
         </div>
 
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>ברקוד</th>
-                        <th>כמות נספרה</th>
-                    </tr>
-                </thead>
-                <tbody id="inventoryBody">
-                    <!-- שורות המלאי יתווספו לכאן אוטומטית -->
-                </tbody>
-            </table>
-        </div>
 
-        <div class="actions" style="display: flex;">
-            <button class="btn-export" id="saveToFile">שלח לקובץ
-                גיבוי</button>
-            <button class="btn-export" id="exportBtn">סיום ספירה וייצוא</button>
+        <!-- ================= מסך ספירה ================= -->
+
+        <div id="scanScreen" class="screen">
+            <div class="d-flex justify-between align-center mb-3">
+                <h2 class="m-0 text-primary">מצב ספירה פעיל</h2>
+                <button id="endScanBtn" class="btn btn-secondary">⬅️ סיימתי להיום</button>
+            </div>
+
+            <div class="dashboard-bar">
+                <span>📦 פריטים שונים <strong id="statUnique">0</strong></span>
+                <span>🔢 סה"כ כמות <strong id="statTotal">0</strong></span>
+                <span>📊 התקדמות <strong id="statProgress">0%</strong></span>
+            </div>
+
+            <div class="input-section">
+                <div class="input-group">
+                    <label for="barcodeInput">סרוק ברקוד </label>
+                    <input type="text" id="barcodeInput" autocomplete="off" autofocus placeholder="המתן לסריקה...">
+                </div>
+                <div class="input-group">
+                    <label for="nameInput">שם פריט </label>
+                    <input type="text" id="nameInput">
+                </div>
+                <div class="input-group">
+                    <label for="qtyInput">כמות להוספה</label>
+                    <input type="number" id="qtyInput" value="1" min="1">
+                </div>
+                <div class="d-flex gap-2 mt-3">
+                    <button class="btn btn-primary mt-2" id="addBtn" style="flex-grow: 1;">הוסף למלאי</button>
+                    <button id="openEditBtn" class="btn btn-primary mt-2" style="background: #d39e00;">
+                        <span class="card-icon">✏️</span>
+                        <span class="card-title">עדכון ידני</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-container shadow-sm">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ברקוד</th>
+                            <th>שם</th>
+                            <th>כמות</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventoryBody">
+                        <!-- שורות המלאי יתווספו לכאן -->
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 
-    <!-- פופאפ עדכון כמות (דריסה) -->
+    <!-- ================= מודאלים ================= -->
+
+    <!-- עדכון כמות (דריסה) -->
+
     <div class="modal-overlay" id="editModal">
-        <div class="modal-content app-container">
-            <div class="header">
-                <h1 style="color: #d39e00;">עדכון כמות למוצר</h1>
-                <button class="close-btn" id="closeModalBtn">&times;</button>
+        <div class="modal-content">
+            <button class="close-btn" id="closeModalBtn">&times;</button>
+            <h2 class="text-warning mb-3 mt-0">עדכון כמות למוצר</h2>
+
+            <div id="editWarning" class="bg-warning-light p-2 border-radius mb-3 text-center">
+                <strong>שים לב:</strong> פעולה זו תדרוס את הכמות הקיימת במקום להוסיף עליה!
             </div>
 
-            <div id="editWarning" class="edit-visuals">
-                שים לב: פעולה זו תדרוס את הכמות הקיימת במקום להוסיף עליה!
-            </div>
-
-            <div class="input-section" style="background: #fffdf5; border-color: #ffeeba;">
+            <div class="input-section m-0">
                 <div class="input-group">
                     <label for="modalBarcode">ברקוד</label>
-                    <input type="text" id="modalBarcode" autocomplete="off" placeholder="הקלד או סרוק לחיפוש...">
+                    <input type="text" id="modalBarcode" autocomplete="off" placeholder="הקלד או סרוק...">
                 </div>
                 <div class="input-group">
                     <label for="modalName">שם מוצר</label>
-                    <!-- השדה הזה מנוטרל כרגע כי אין לנו קטלוג טעון בגרסה העצמאית הזו -->
                     <input type="text" id="modalName" disabled placeholder="ללא שם - טרם נטען קטלוג">
                 </div>
                 <div class="input-group">
                     <label for="modalQty">כמות מדויקת (מעודכנת)</label>
                     <input type="number" id="modalQty" min="0" placeholder="הזן כמות חדשה...">
                 </div>
-                <button class="btn-add" id="modalSaveBtn" style="background: #ffc107; color: #000;">שמור
-                    ועדכן</button>
+                <button class="btn btn-warning mt-2" id="modalSaveBtn">שמור ועדכן</button>
             </div>
         </div>
     </div>
 
-    <script src="./script.js"></script>
-    <script src="./csv.js"></script>
-    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
-    <script src="./db.js"></script>
+    <!-- התראת כפילות -->
 
+    <div class="modal-overlay" id="doubleScanModal">
+        <div class="modal-content text-center">
+            <div style="font-size: 50px; margin-bottom: 15px;">⚠️</div>
+            <h2 class="text-warning mt-0">המוצר כבר נסרק!</h2>
+
+            <p class="mb-3">
+                ברקוד: <strong id="alertBarcodeDisplay" class="text-primary"></strong><br>
+                כמות נוכחית: <strong id="alertCurrentQtyDisplay" class="text-primary"></strong>
+            </p>
+
+            <div class="d-flex gap-2 justify-center">
+                <button id="confirmDoubleScanBtn" class="btn btn-success">✔️ הוסף למלאי</button>
+                <button id="cancelDoubleScanBtn" class="btn btn-secondary">❌ בטל סריקה</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- אשף טעינת CSV -->
+
+    <div class="modal-overlay" id="csvMappingModal">
+        <div class="modal-content" style="max-width: 800px;">
+            <h2 class="text-primary border-bottom mb-3 pb-2 mt-0">מיפוי עמודות קטלוג</h2>
+            <p>הגדר איזו עמודה שייכת לכל נתון:</p>
+
+            <div class="d-flex gap-2 bg-light p-3 border-radius mb-3">
+                <div class="input-group" style="flex: 1;">
+                    <label>מק"ט:</label>
+                    <select id="mapSku">
+                        <option value="-1">-- דלג --</option>
+                    </select>
+                </div>
+                <div class="input-group" style="flex: 1;">
+                    <label>ברקוד:</label>
+                    <select id="mapBarcode">
+                        <option value="-1">-- דלג --</option>
+                    </select>
+                </div>
+                <div class="input-group" style="flex: 1;">
+                    <label>שם מוצר:</label>
+                    <select id="mapName">
+                        <option value="-1">-- דלג --</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-container shadow-sm">
+                <table>
+                    <thead>
+                        <tr id="previewHeaders"></tr>
+                    </thead>
+                    <tbody id="previewBody"></tbody>
+                </table>
+            </div>
+
+            <div class="d-flex gap-2 mt-3">
+                <button id="confirmMappingBtn" class="btn btn-primary" style="flex: 1;">ייבא נתונים</button>
+                <button id="cancelMappingBtn" class="btn btn-secondary" style="flex: 1;">ביטול</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- הוספת פריט -->
+    <div class="modal-overlay" id="addProductModal">
+        <div class="modal-content">
+            <h2 class="text-primary border-bottom mb-3 pb-2 mt-0">➕ הוסף מוצר חדש</h2>
+
+            <div class="input-section m-0">
+                <div class="input-group">
+                    <label>שם המוצר (חובה):</label>
+                    <input type="text" id="newProductName" placeholder="לדוגמה: חולצה חלקה...">
+                </div>
+                <div class="input-group">
+                    <label>ברקוד לסריקה:</label>
+                    <input type="text" id="newProductBarcode" placeholder="סרוק או הקלד...">
+                </div>
+                <div class="input-group">
+                    <label>מק"ט:</label>
+                    <input type="text" id="newProductSku" placeholder="לדוגמה: ITEM-12345">
+                </div>
+
+                <div class="d-flex gap-2 mt-3">
+                    <button id="saveNewProductBtn" class="btn btn-success" style="flex: 2;">שמור מוצר</button>
+                    <button id="cancelNewProductBtn" class="btn btn-secondary" style="flex: 1;">ביטול</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= מודאל הגדרות ================= -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal-content settings-modal">
+            <div class="modal-header">
+                <h2>הגדרות מערכת</h2>
+                <button class="close-btn"
+                    onclick="this.closest('.modal-overlay').classList.remove('active')">&times;</button>
+            </div>
+            <div class="input-section" id="panel-settings">
+                <div class="input-group">
+                    <label>התראה בסריקה כפולה</label>
+                    <input type="checkbox" data-property="warnOnDoubleScan" class="ios-switch">
+                </div>
+                <div class="input-group">
+                    <label>מספר שורות בטבלה</label>
+                    <input type="number" data-property="maxTableSize" min="0" max="100">
+                </div>
+            </div>
+            <button class="btn btn-primary mt-3"
+                onclick="this.closest('.modal-overlay').classList.remove('active')">שמור
+                וסגור</button>
+        </div>
+    </div>
+
+    <!-- ================= מודאל תפריט ייצוא ================= -->
+    <div class="modal-overlay" id="exportMenuModal">
+        <div class="modal-content mini-modal">
+            <h3>בחר פורמט ייצוא</h3>
+            <div class="export-options">
+                <button class="export-opt" id="exportCsvBtn">
+                    <span class="opt-icon">📄</span>
+                    <span>קובץ CSV (אקסל)</span>
+                </button>
+                <button class="export-opt" id="exportExcelBtn">
+                    <span class="opt-icon">📊</span>
+                    <span>אקסל מלא (XLSX)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============== מודאל בחירה בכפל ברקודים ================ -->
+    <div class="modal-overlay" id="duplicateBarcodeModal">
+        <div class="modal-content app-container">
+            <h2 style="color: #d39e00; margin-top: 0;">⚠️ ברקוד משותף!</h2>
+            <p>הברקוד שסרקת משויך למספר מוצרים שונים. באיזה מוצר מדובר?</p>
+
+            <div id="duplicateList"
+                style="display: flex; flex-direction: column; gap: 10px; max-height: 300px; overflow-y: auto; margin-bottom: 20px;">
+            </div>
+
+            <button id="closeDuplicateBtn" class="btn-secondary" style="width: 100%;">ביטול סריקה</button>
+        </div>
+    </div>
+
+    <script src="./lib/xlsx.full.min.js" type="module"></script>
+    <script src="./js/app.js" type="module"></script>
 </body>
 
 </html>

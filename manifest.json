@@ -1,0 +1,23 @@
+{
+    "name": "מערכת ספירת מלאי ממוקדת",
+    "short_name": "ספירת מלאי",
+    "description": "אפליקציה לניהול וספירת מלאי במהירות וביעילות",
+    "start_url": "./index.html",
+    "display": "standalone",
+    "background_color": "#f0f2f5",
+    "theme_color": "#0056b3",
+    "dir": "rtl",
+    "lang": "he",
+    "icons": [
+        {
+            "src": "./assest/icon-192.png",
+            "sizes": "128x128",
+            "type": "image/png"
+        },
+        {
+            "src": "./assest/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}

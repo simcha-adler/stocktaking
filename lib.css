@@ -1,0 +1,290 @@
+/* base.css - תשתית עיצוב ומחלקות שירות (Utility Classes) */
+
+:root {
+
+   /* צבעי בסיס - מוגדרים פעם אחת בלבד */
+   --primary: #0056b3;
+   --secondary: #6c757d;
+   --success: #28a745;
+   --danger: #dc3545;
+   --warning: #ffc107;
+   --info: #17a2b8;
+   --primary-hover: #03307b;
+
+   /* צבעי רקע וטקסט כלליים */
+   --light: #f8f9fa;
+   --dark: #343a40;
+   --text-color: #1c1e21;
+   --bg-color: #f0f2f5;
+
+   /* משתני מבנה */
+   --spacing-unit: 8px;
+   --radius: 6px;
+}
+
+/* 
+  ========================================================================
+  פונקציות צבע מובנות - שימוש ב-color-mix
+  מאפשר יצירת גוונים דינמיים (הבהרה/הכהיה) ללא הגדרת עשרות משתנים מראש
+  ========================================================================
+*/
+
+
+/* --- מחלקות צבע טקסט --- */
+
+.text-primary {
+   color: var(--primary);
+}
+
+.text-secondary {
+   color: var(--secondary);
+}
+
+.text-success {
+   color: var(--success);
+}
+
+.text-danger {
+   color: var(--danger);
+}
+
+.text-warning {
+   color: var(--warning);
+}
+
+
+
+/* הבהרת טקסט (ערבוב של 60% מהצבע המקורי עם שקיפות) - מצוין לטקסט משני או מושבת */
+
+.text-muted {
+   color: color-mix(in srgb, var(--text-color) 60%, transparent);
+}
+
+
+
+/* --- מחלקות צבע רקע --- */
+
+.bg-primary {
+   background-color: var(--primary);
+   color: white;
+}
+
+.bg-secondary {
+   background-color: var(--secondary);
+   color: white;
+}
+
+.bg-success {
+   background-color: var(--success);
+   color: white;
+}
+
+.bg-danger {
+   background-color: var(--danger);
+   color: white;
+}
+
+.bg-warning {
+   background-color: var(--warning);
+   color: #000;
+}
+
+.bg-light {
+   background-color: var(--light);
+   color: var(--dark);
+}
+
+
+
+/* רקעים בהירים (15% צבע, 85% לבן) - מעולה להודעות מערכת, התראות או כרטיסיות מודגשות */
+
+.bg-primary-light {
+   background-color: color-mix(in srgb, var(--primary) 15%, white);
+   color: var(--primary);
+}
+
+.bg-success-light {
+   background-color: color-mix(in srgb, var(--success) 15%, white);
+   color: var(--success);
+}
+
+.bg-danger-light {
+   background-color: color-mix(in srgb, var(--danger) 15%, white);
+   color: var(--danger);
+}
+
+.bg-warning-light {
+   background-color: color-mix(in srgb, var(--warning) 15%, white);
+   color: #856404;
+}
+
+
+/* --- כפתורים (Buttons) --- */
+
+.btn {
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   padding: calc(var(--spacing-unit) * 1.5) calc(var(--spacing-unit) * 2.5);
+   border: none;
+   border-radius: var(--radius);
+   font-weight: 600;
+   cursor: pointer;
+   transition: all 0.2s ease;
+   font-family: inherit;
+   font-size: 16px;
+}
+
+/* כפתור ראשי - הכהיה של 15% במעבר עכבר באמצעות שילוב עם שחור */
+.btn-primary {
+   background-color: var(--primary);
+   color: white;
+}
+
+.btn-primary:hover {
+   background-color: color-mix(in srgb, var(--primary) 85%, black);
+}
+
+.btn-primary:active {
+   background-color: color-mix(in srgb, var(--primary) 70%, black);
+}
+
+.btn-success {
+   background-color: var(--success);
+   color: white;
+}
+
+.btn-success:hover {
+   background-color: color-mix(in srgb, var(--success) 85%, black);
+}
+
+.btn-warning {
+   background-color: var(--warning);
+   color: #000;
+}
+
+.btn-warning:hover {
+   background-color: color-mix(in srgb, var(--warning) 85%, black);
+}
+
+/* כפתורי מסגרת (Outline) - משתמשים בשקיפות להובר מרומז */
+.btn-outline-primary {
+   background-color: transparent;
+   color: var(--primary);
+   border: 2px solid var(--primary);
+}
+
+.btn-outline-primary:hover {
+   background-color: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+
+
+/* --- פריסה (Layout Utilities) --- */
+
+.d-flex {
+   display: flex;
+}
+
+.flex-column {
+   flex-direction: column;
+}
+
+.align-center {
+   align-items: center;
+}
+
+.justify-between {
+   justify-content: space-between;
+}
+
+.justify-center {
+   justify-content: center;
+}
+
+
+
+.gap-1 {
+   gap: var(--spacing-unit);
+}
+
+.gap-2 {
+   gap: calc(var(--spacing-unit) * 2);
+}
+
+.gap-3 {
+   gap: calc(var(--spacing-unit) * 3);
+}
+
+
+
+/* --- ריווח (Spacing) - Margin & Padding --- */
+
+.m-0 {
+   margin: 0;
+}
+
+.mt-1 {
+   margin-top: var(--spacing-unit);
+}
+
+.mt-2 {
+   margin-top: calc(var(--spacing-unit) * 2);
+}
+
+.mt-3 {
+   margin-top: calc(var(--spacing-unit) * 3);
+}
+
+.mb-1 {
+   margin-bottom: var(--spacing-unit);
+}
+
+.mb-2 {
+   margin-bottom: calc(var(--spacing-unit) * 2);
+}
+
+.mb-3 {
+   margin-bottom: calc(var(--spacing-unit) * 3);
+}
+
+
+.p-0 {
+   padding: 0;
+}
+
+.p-1 {
+   padding: var(--spacing-unit);
+}
+
+.p-2 {
+   padding: calc(var(--spacing-unit) * 2);
+}
+
+.p-3 {
+   padding: calc(var(--spacing-unit) * 3);
+}
+
+
+/* --- גבולות והצללות (Borders & Shadows) --- */
+/* שימוש בשילוב צבע הטקסט עם שקיפות כדי לייצר גבול שמשתלב בטבעיות עם כל רקע */
+.border {
+   border: 1px solid color-mix(in srgb, var(--text-color) 15%, transparent);
+}
+
+.border-bottom {
+   border-bottom: 1px solid color-mix(in srgb, var(--text-color) 15%, transparent);
+}
+
+.border-radius {
+   border-radius: var(--radius);
+}
+
+/* הצללות רכות באמצעות צבע שחור שקוף */
+.shadow-sm {
+   box-shadow: 0 2px 4px color-mix(in srgb, black 5%, transparent);
+}
+
+.shadow {
+   box-shadow: 0 4px 12px color-mix(in srgb, black 8%, transparent);
+}
