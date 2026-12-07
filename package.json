@@ -1,0 +1,17 @@
+{
+  "name": "sofer-melay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^6.0.3"
+  },
+  "dependencies": {
+    "@simcha-adler/feedback-ui": "^1.3.0",
+    "xlsx": "^0.18.5"
+  }
+}

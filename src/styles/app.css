@@ -1,0 +1,142 @@
+/* style.css - עיצוב ייעודי לאפליקציית המלאי */
+
+.app-container {
+   width: 100%;
+   max-width: 650px;
+   background: white;
+   border-radius: 12px;
+   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+   overflow: hidden;
+   position: relative;
+   min-height: 80vh;
+
+   /* ניהול מסכים SPA */
+   .screen {
+      display: none;
+      padding: 30px;
+   }
+
+   .screen.active {
+      display: block;
+      animation: slideFadeIn 0.4s ease-out forwards;
+   }
+}
+
+
+/* --- כפתור גיבור מרכזי (Hero Button) --- */
+.btn-main-action {
+   position: relative;
+   width: 200px;
+   height: 200px;
+   border-radius: 50%;
+   border: none;
+   background: linear-gradient(135deg, var(--ui-primary), var(--ui-primary-hover));
+   color: white;
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   justify-content: center;
+   cursor: pointer;
+   box-shadow: 0 15px 35px rgba(37, 99, 235, 0.3);
+   transition: transform 0.2s, box-shadow 0.2s;
+   font-weight: bold;
+   font-size: 1.1rem;
+}
+
+.btn-main-action:active {
+   transform: scale(0.95);
+}
+
+/* אנימציית דופק מסביב לכפתור */
+.pulse-ring {
+   position: absolute;
+   width: 100%;
+   height: 100%;
+   border-radius: 50%;
+   border: 4px solid var(--ui-primary);
+   animation: hero-pulse 2s infinite;
+}
+
+@keyframes hero-pulse {
+   0% {
+      transform: scale(1);
+      opacity: 0.5;
+   }
+
+   100% {
+      transform: scale(1.4);
+      opacity: 0;
+   }
+}
+
+/* --- אנימציית שורה חדשה בטבלה --- */
+.highlight-row {
+   animation: highlightFade 1.5s ease-out;
+}
+
+@keyframes highlightFade {
+   0% {
+      background-color: rgba(22, 163, 74, 0.15);
+      /* צבע success שקוף */
+   }
+
+   100% {
+      background-color: transparent;
+   }
+}
+
+/* --- תפריט צד (Hamburger Drawer) --- */
+.side-menu {
+   position: fixed;
+   top: 0;
+   left: -320px;
+   /* מוסתר מחוץ למסך מימין */
+   width: 280px;
+   height: 100vh;
+   background: var(--ui-surface);
+   box-shadow: -5px 0 25px rgba(0, 0, 0, 0.15);
+   transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+   z-index: 2000;
+   display: flex;
+   flex-direction: column;
+}
+
+.side-menu.open {
+   left: 0;
+}
+
+.menu-header {
+   display: flex;
+   justify-content: space-between;
+   align-items: center;
+   padding: 24px;
+   border-bottom: 1px solid var(--ui-border);
+}
+
+.menu-content {
+   padding: 16px 0;
+   display: flex;
+   flex-direction: column;
+   overflow-y: auto;
+}
+
+.menu-item {
+   display: flex;
+   align-items: center;
+   gap: 12px;
+   padding: 16px 24px;
+   background: transparent;
+   border: none;
+   width: 100%;
+   text-align: right;
+   font-size: 14px;
+   font-weight: 500;
+   color: var(--ui-text);
+   cursor: pointer;
+   transition: background var(--ui-transition), color var(--ui-transition);
+}
+
+.menu-item:hover {
+   background: var(--ui-bg);
+   color: var(--ui-primary);
+}

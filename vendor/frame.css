@@ -1,0 +1,2239 @@
+﻿/*Project Export - 08/26/2026 17:40:56*/
+
+
+/*==================================================
+FILE PATH: \frame-vars.css
+==================================================*/
+
+
+@layer standart, high;
+
+@layer standart {
+
+    /*=======================================
+           1. משתני בסיס כולל דארק מוד
+    =========================================*/
+    :root {
+        /* משתנים מקומיים (Design Tokens) */
+        --ui-dir: rtl;
+
+        --ui-primary: #2563eb;
+        --ui-primary-hover: #1d4ed8;
+        --ui-success: #16a34a;
+        --ui-danger: #dc2626;
+        --ui-warning: #d97706;
+        --ui-info: #0891b2;
+
+        --ui-bg: #f8fafc;
+        --ui-surface: #ffffff;
+        --ui-text: #1e293b;
+        --ui-text-muted: #64748b;
+        --ui-border: #cbd5e1;
+
+        --ui-radius: 8px;
+        --ui-transition: 0.2s ease;
+        --ui-focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.35);
+        --ui-skeleton-base: #e2e8f0;
+        --ui-skeleton-shine: #f1f5f9;
+
+        /* --- צבעי סטטוס לרכיבים "רכים" (alert/badge) - נפרדים מ-primary/success/danger
+                   הרגילים כי אלה גוונים בהירים-פסטליים, לא הצבעים המלאים --- */
+        --ui-info-bg: #eff6ff;
+        --ui-info-border: #bfdbfe;
+        --ui-info-text: #1e40af;
+
+        --ui-success-bg: #f0fdf4;
+        --ui-success-border: #bbf7d0;
+        --ui-success-text: #166534;
+
+        --ui-danger-bg: #fef2f2;
+        --ui-danger-border: #fecaca;
+        --ui-danger-text: #991b1b;
+
+        --ui-warning-bg: #fef3c7;
+        --ui-warning-border: #fde68a;
+        --ui-warning-text: #92400e;
+
+        --ui-neutral-bg: #f1f5f9;
+
+        /* --- סקאלת ריווח (Spacing Scale) --- */
+        --space-1: 4px;
+        --space-2: 8px;
+        --space-3: 12px;
+        --space-4: 16px;
+        --space-5: 20px;
+        --space-6: 24px;
+        --space-8: 32px;
+        --space-10: 40px;
+        --space-12: 48px;
+
+        /* --- סקאלת טיפוגרפיה (Type Scale) --- */
+        --font-size-xs: 12px;
+        --font-size-sm: 14px;
+        --font-size-base: 16px;
+        --font-size-lg: 18px;
+        --font-size-xl: 24px;
+        --font-size-2xl: 32px;
+
+        --font-weight-normal: 400;
+        --font-weight-medium: 500;
+        --font-weight-semibold: 600;
+        --font-weight-bold: 700;
+
+        --line-height-tight: 1.25;
+        --line-height-normal: 1.5;
+
+        /* --- סקאלת צל/הרמה (Elevation) --- */
+        /* sm לרכיבים שטוחים כמו inputs, md לכרטיסים, lg ל-dropdown, xl ל-modal/toast */
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+        --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+        --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.08);
+        --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+
+        /* --- סקאלת z-index (מרוכזת - כדי שלא יתנגשו רכיבים חדשים בעתיד) --- */
+        --z-dropdown: 100;
+        --z-sticky: 200;
+        --z-tooltip: 1000;
+        --z-modal: 2000;
+        --z-toast: 9999;
+
+        /* משתני אנימציה (ניתנים לדריסה) - הועברו לכאן מסעיף 28 כדי לרכז את כל ה-tokens במקום אחד */
+        --anim-duration: 0.3s;
+        --anim-timing: cubic-bezier(0.4, 0, 0.2, 1);
+        /* תנועה חלקה ואלגנטית */
+        --anim-dist-x: 30px;
+        /* מרחק תזוזה אופקי ברירת מחדל */
+        --anim-dist-y: 30px;
+        /* מרחק תזוזה אנכי ברירת מחדל */
+        --anim-scale: 0.95;
+        /* קנה מידה לכיווץ/הגדלה */
+
+        /* =================================================
+               Dark Mode
+        =================================================== */
+        /* מצב כהה אוטומטי לפי הגדרת מערכת ההפעלה - עובד "בחינם" כי כל הרכיבים
+               כבר בנויים על ה-tokens האלה בלבד ולא על צבעים קבועים.
+               אפשר לבטל ידנית עם <div data-theme="light"> */
+        @media (prefers-color-scheme: dark) {
+            &:not([data-theme="light"]) {
+                --ui-bg: #0f172a;
+                --ui-surface: #1e293b;
+                --ui-text: #f1f5f9;
+                --ui-text-muted: #94a3b8;
+                --ui-border: #334155;
+                --ui-skeleton-base: #334155;
+                --ui-skeleton-shine: #475569;
+
+                --ui-info-bg: #1e3a5f;
+                --ui-info-border: #2563eb;
+                --ui-info-text: #bfdbfe;
+
+                --ui-success-bg: #14532d;
+                --ui-success-border: #16a34a;
+                --ui-success-text: #bbf7d0;
+
+                --ui-danger-bg: #7f1d1d;
+                --ui-danger-border: #dc2626;
+                --ui-danger-text: #fecaca;
+
+                --ui-warning-bg: #78350f;
+                --ui-warning-border: #d97706;
+                --ui-warning-text: #fde68a;
+
+                --ui-neutral-bg: #334155;
+            }
+        }
+
+        /* מצב כהה כפוי ידנית, בלי קשר להעדפת המערכת: <div class="my-ui" data-theme="dark"> */
+        &[data-theme="dark"],
+        & [data-theme="dark"] {
+            --ui-bg: #0f172a;
+            --ui-surface: #1e293b;
+            --ui-text: #f1f5f9;
+            --ui-text-muted: #94a3b8;
+            --ui-border: #334155;
+            --ui-skeleton-base: #334155;
+            --ui-skeleton-shine: #475569;
+
+            --ui-info-bg: #1e3a5f;
+            --ui-info-border: #2563eb;
+            --ui-info-text: #bfdbfe;
+
+            --ui-success-bg: #14532d;
+            --ui-success-border: #16a34a;
+            --ui-success-text: #bbf7d0;
+
+            --ui-danger-bg: #7f1d1d;
+            --ui-danger-border: #dc2626;
+            --ui-danger-text: #fecaca;
+
+            --ui-warning-bg: #78350f;
+            --ui-warning-border: #d97706;
+            --ui-warning-text: #fde68a;
+
+            --ui-neutral-bg: #334155;
+        }
+    }
+}
+
+
+/*==================================================
+FILE PATH: \frame-base.css
+==================================================*/
+
+
+/*========================================================
+    הגדרות בסיס לאלמנטים, ללא צורך בקלאס.
+==========================================================*/
+
+
+@layer standart {
+
+    /*========================================
+            2. ברירת מחדל של האלמנטים
+    =========================================*/
+
+    /* איפוס בסיסי לכל האלמנטים בסביבת העבודה */
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
+    /* הגדרות מעטפת ובסיס טיפוגרפי */
+    body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: var(--ui-text);
+        background-color: var(--ui-bg);
+        padding: 24px;
+        width: 100%;
+        min-height: 100vh;
+        direction: var(--ui-dir);
+    }
+
+    /* =========================================
+          טפסים ושדות קלט - עיצוב יפה כברירת מחדל
+       ========================================= */
+
+    /* תופס את כל סוגי האינפוטים הרגילים, סלקט וטקסט-אריאה */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="range"]),
+    select,
+    textarea {
+        width: 100%;
+        /* כברירת מחדל תופס את כל הרוחב של ההורה */
+        padding: 10px 14px;
+        font-size: 14px;
+        border: 1px solid var(--ui-border);
+        border-radius: var(--ui-radius);
+        background-color: var(--ui-surface);
+        color: var(--ui-text);
+        outline: none;
+        transition: border-color var(--ui-transition), box-shadow var(--ui-transition);
+    }
+
+    textarea {
+        resize: vertical;
+        min-height: 80px;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+        border-color: var(--ui-primary);
+        box-shadow: var(--ui-focus-ring);
+    }
+
+    /* =========================================
+          כפתורים - כפתור מודרני ללא צורך בקלאס
+       ========================================= */
+    button,
+    input[type="button"],
+    input[type="submit"],
+    input[type="reset"] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-2);
+        padding: var(--space-2) var(--space-5);
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-semibold);
+        border-radius: var(--ui-radius);
+        border: 1px solid transparent;
+        cursor: pointer;
+        transition: background-color var(--ui-transition), transform 0.1s ease;
+        background-color: var(--ui-primary);
+        color: #ffffff;
+        touch-action: manipulation;
+        user-select: none;
+    }
+
+    button:active,
+    input[type="button"]:active,
+    input[type="submit"]:active {
+        transform: scale(0.98);
+    }
+
+    button:focus-visible,
+    input[type="button"]:focus-visible {
+        outline: none;
+        box-shadow: var(--ui-focus-ring);
+    }
+
+    button:hover,
+    input[type="button"]:hover {
+        filter: brightness(0.9);
+    }
+
+    /* =========================================
+          טבלאות ותוכן
+       ========================================= */
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: start;
+        /* לוגי במקום ימין/שמאל */
+        font-size: var(--font-size-sm);
+    }
+
+    th,
+    td {
+        padding: var(--space-3) var(--space-4);
+        border-bottom: 1px solid var(--ui-border);
+    }
+
+    th {
+        font-weight: var(--font-weight-semibold);
+        color: var(--ui-text-muted);
+        background-color: var(--ui-bg);
+    }
+
+    /* קו מפריד נקי */
+    hr {
+        border: none;
+        border-bottom: 1px solid var(--ui-border);
+        margin: var(--space-6) 0;
+    }
+
+    /* ציטוטים */
+    blockquote {
+        margin: 0;
+        padding-inline-start: var(--space-4);
+        border-inline-start: 4px solid var(--ui-border);
+        color: var(--ui-text-muted);
+    }
+
+    /* קוד מוטמע */
+    code {
+        background-color: var(--ui-bg);
+        padding: 0.2em 0.4em;
+        border-radius: 4px;
+        font-family: ui-monospace, monospace;
+        font-size: 0.9em;
+        color: var(--ui-info-text);
+    }
+
+
+    /* עיצוב תגיות טקסט ברירת מחדל */
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        margin-top: 0;
+        margin-bottom: var(--space-4);
+        color: var(--ui-text);
+        line-height: var(--line-height-tight);
+    }
+
+    p {
+        margin-top: 0;
+        margin-bottom: var(--space-4);
+        line-height: var(--line-height-normal);
+    }
+
+    a {
+        color: var(--ui-primary);
+        text-decoration: none;
+        font-weight: var(--font-weight-medium);
+        transition: color var(--ui-transition);
+    }
+
+    a:hover {
+        color: var(--ui-primary-hover);
+        text-decoration: underline;
+    }
+
+    img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+    }
+
+    /* הורשת פונטים וצבעים לשדות קלט וכפתורים - מונע את העיצוב הדיפולטיבי המיושן של הדפדפן */
+    input,
+    select,
+    textarea,
+    button {
+        font-family: inherit;
+        color: inherit;
+    }
+
+    /* שימוש ב-accent-color לעיצוב מהיר של צ'קבוקס ורדיו */
+    input[type="checkbox"],
+    input[type="radio"] {
+        accent-color: var(--ui-primary);
+        width: 16px;
+        height: 16px;
+        cursor: pointer;
+        margin: 0;
+    }
+
+    /* אינפוט להעלאת קבצים */
+    input[type="file"] {
+        font-size: 14px;
+        color: var(--ui-text-muted);
+
+        /* עיצוב הכפתור המובנה בתוך שדה הקובץ */
+        &::file-selector-button {
+            padding: 6px 12px;
+            margin-inline-end: 12px;
+            border-radius: 4px;
+            border: 1px solid var(--ui-border);
+            background-color: var(--ui-bg);
+            color: var(--ui-text);
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color var(--ui-transition);
+        }
+
+        &::file-selector-button:hover {
+            background-color: var(--ui-border);
+        }
+    }
+
+    /* מצבים מושבתים (Disabled States) */
+    *:disabled,
+    .btn:disabled,
+    input:disabled,
+    select:disabled,
+    textarea:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        background-color: #f1f5f9 !important;
+        /* אפור בהיר מאוד */
+        color: var(--ui-text-muted) !important;
+        pointer-events: none;
+        /* מונע לחיצות וריחופים בעכבר */
+    }
+
+    /* פסי גלילה (Scrollbars) */
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: var(--ui-bg);
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: var(--ui-border);
+        border-radius: 6px;
+        border: 2px solid transparent;
+        /* יוצר מסגרת בלתי נראית המדמה ריווח מהדפנות */
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: var(--ui-text-muted);
+    }
+}
+
+
+/*==================================================
+FILE PATH: \frame-states.css
+==================================================*/
+
+
+@layer standart {
+
+    /* =================================================
+           3. State Utilities (לשליטה דרך JS)    
+    =================================================== */
+
+    .hidden {
+        display: none !important;
+    }
+
+    .invisible {
+        visibility: hidden !important;
+    }
+
+    .opacity-0 {
+        opacity: 0 !important;
+    }
+
+    .opacity-100 {
+        opacity: 1;
+    }
+
+    .is-loading {
+        pointer-events: none;
+        opacity: 0.7;
+        cursor: wait;
+        /* זו שגיאה! אם המצביע לא שולח אירועים, הוא גם לא משתנה בהובר */
+    }
+
+    .is-active {
+        border-color: var(--ui-primary);
+        background-color: var(--ui-info-bg);
+    }
+}
+
+
+/*==================================================
+FILE PATH: \frame-components.css
+==================================================*/
+
+
+/* הגדרת סדר השכבות: tokens/base תמיד מפסידים ל-components, שמפסידים ל-utilities.
+   כך מי שמשתמש בספרייה יכול לדרוס סטייל בקלות עם selector פשוט, בלי מלחמת specificity
+   ובלי להזדקק ל-!important (ראו גם .hidden/.is-active למטה, שנשארו עם !important בכוונה
+   כי הם utility classes שאמורים תמיד לנצח). */
+
+
+/*
+לבדוק ולשפר:
+א. מה המשמעות של השכבות
+ב. לבנות יותר טוב את רכיבי הטופס, כך שיהיה גם את הגרות התקינות וגם את פריסת הגריד. האם אפשרי?
+ג. את כל ענייני הצבעים רצוי לשפר. יש המון קוד כפול בכל הצבעים. השאלה אם אפשר ליצור קוד אחיד לכל הריכיבם השונים עם info למשל
+*/
+
+
+
+
+@layer standart {
+
+    /*========================================
+            4. פריסות וסידור (Layouts) 
+     =========================================*/
+
+    /* עטיפת עמוד עם רוחב מקסימלי וריווח צדדי, ממורכזת אוטומטית.
+       שימוש: <div class="container">...כל תוכן העמוד...</div> */
+    .container {
+        width: 100%;
+        max-width: 1120px;
+        margin-inline: auto;
+        padding-inline: var(--space-6);
+
+        @media (max-width: 640px) {
+            padding-inline: var(--space-4);
+        }
+    }
+
+    /* כלי פלקס נפוצים. למניעת מחלקות כפולות, הופרדו הערכים לקלאסים נפרדים 
+    שימוש: <div class="flex col center>תוכן אנכי ממורכז</div>*/
+    .flex {
+        display: flex;
+        align-items: center;
+        gap: var(--space-4);
+
+        &.col {
+            flex-direction: column;
+        }
+
+        /* מרכוז מוחלט (אופקי ואנכי) - שימושי מאוד למודלים, ספינרים, או אזורי מסך ריקים */
+        &.center {
+            justify-content: center;
+        }
+
+        /* פריסת סרגל כלים - פריטים מיושרים לאמצע כשחלק בימין וחלק בשמאל */
+        &.between {
+            justify-content: space-between;
+        }
+
+        &.evenly {
+            justify-content: space-evenly;
+        }
+
+        &.stretch {
+            align-items: stretch;
+        }
+    }
+
+    /* גריד רספונסיבי אוטומטי - ממלא את השורה בכרטיסים או פריטים שווים בגודלם.
+       ברגע שאין מספיק מקום (מתחת ל-250px), הוא מעביר שורה אוטומטית בלי Media Queries! */
+    .grid-auto-fit {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 16px;
+    }
+
+    /* פריסת טופס מסודרת בגריד - 
+       עמודה אחת מתאימה לגודל הטקסט של הלייבלים, ועמודה שנייה תופסת את שאר המקום */
+    .grid-form {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 16px 24px;
+        align-items: center;
+    }
+
+    /* פריסת חלוקה שווה - כופה על כל הילדים (למשל כפתורים) להיות בדיוק באותו רוחב */
+    .grid-even-cols {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: 12px;
+    }
+
+    /*========================================
+        5. רכיבי טופס (Form Controls)
+     ========================================*/
+
+    /*  שימוש: <div class="form-group"><label>שם מלא</label><input type="text"></div>
+              <div class="form-group error"><label>אימייל</label><input type="email"><span class="form-hint">כתובת לא תקינה</span></div>
+              <div class="form-group stacked input-lg">...</div> */
+    .form-group {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 12px;
+
+        label {
+            font-size: 14px;
+            font-weight: 600;
+            min-width: 110px;
+            color: var(--ui-text);
+        }
+
+        input,
+        select,
+        textarea {
+            flex: 1;
+            padding: 10px 14px;
+            font-size: 14px;
+            border: 1px solid var(--ui-border);
+            border-radius: var(--ui-radius);
+            background-color: var(--ui-surface);
+            outline: none;
+            transition: border-color var(--ui-transition), box-shadow var(--ui-transition);
+
+            &:focus {
+                border-color: var(--ui-primary);
+                box-shadow: var(--ui-focus-ring);
+            }
+        }
+
+        textarea {
+            resize: vertical;
+            /* מאפשר הגדלה רק כלפי מטה */
+            min-height: 80px;
+        }
+
+        /* מצבי ולידציה - הוסיפו class="error"/"success" ל-.form-group בהתאם לתוצאת הבדיקה */
+        &.error {
+
+            input,
+            select,
+            textarea {
+                border-color: var(--ui-danger);
+
+                &:focus {
+                    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+                }
+            }
+        }
+
+        &.success {
+
+            input,
+            select,
+            textarea {
+                border-color: var(--ui-success);
+
+                &:focus {
+                    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
+                }
+            }
+        }
+
+        .form-hint {
+            font-size: 12px;
+            color: var(--ui-text-muted);
+        }
+
+        .form-hint.is-invalid {
+            display: none;
+        }
+
+        &:has(:invalid) .form-hint.is-invalid {
+            display: inline-block;
+            color: var(--ui-danger);
+        }
+
+        &.error .form-hint {
+            color: var(--ui-danger);
+        }
+
+        &.stacked {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: var(--space-2);
+
+            label {
+                min-width: unset;
+            }
+
+            input,
+            select,
+            textarea {
+                width: 100%;
+            }
+        }
+
+        /* --- גדלים (Size Variants) - שימוש: <div class="form-group input-sm"> --- */
+        &.input-sm input,
+        &.input-sm select {
+            padding: var(--space-1) var(--space-3);
+            font-size: var(--font-size-xs);
+        }
+
+        &.input-lg input,
+        &.input-lg select {
+            padding: var(--space-3) var(--space-5);
+            font-size: var(--font-size-base);
+        }
+    }
+
+
+    .grid-form .form-group {
+        display: contents;
+    }
+
+
+    /* יישור יפה של צ'קבוקס עם טקסט לידו */
+    /* שימוש: <label class="checkbox-label"><input type="checkbox">קיבלתי את התנאים</label> */
+    .checkbox-label,
+    .radio-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        font-size: 14px;
+        color: var(--ui-text);
+        user-select: none;
+    }
+
+    /* שורת כפתורי פעולה בתחתית טופס/מודל.
+       שימוש: <div class="form-actions"><button class="btn outline">ביטול</button><button class="btn">שמור</button></div> */
+    .form-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--space-3);
+        margin-top: var(--space-4);
+        padding-top: var(--space-4);
+        border-top: 1px solid var(--ui-border);
+
+        &.spread {
+            justify-content: space-between;
+        }
+    }
+
+    /*==========================================
+                6. כפתורים (Buttons)
+    ===========================================*/
+
+    /* שימוש: <button class="btn">שמור</button>
+              <button class="btn success btn-sm">אישור</button>
+              <button class="btn outline btn-icon"><svg .../></button>
+              <button class="btn is-loading">שולח...</button> */
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-2);
+        padding: var(--space-2) var(--space-5);
+        /* גודל ברירת מחדל (md) */
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-semibold);
+        border-radius: var(--ui-radius);
+        border: 1px solid transparent;
+        cursor: pointer;
+        transition: background-color var(--ui-transition), transform 0.1s ease;
+        background-color: var(--ui-primary);
+        color: #ffffff;
+        text-decoration: none;
+
+        &:active {
+            transform: scale(0.98);
+        }
+
+        &:focus-visible {
+            outline: none;
+            box-shadow: var(--ui-focus-ring);
+        }
+
+        &.success {
+            background-color: var(--ui-success);
+        }
+
+        &.danger,
+        &.error {
+            background-color: var(--ui-danger);
+        }
+
+        &.secondary {
+            background-color: var(--ui-text-muted);
+        }
+
+        &.warning {
+            background-color: var(--ui-warning);
+            color: #1c1e21;
+        }
+
+        &.info {
+            background-color: var(--ui-info);
+        }
+
+        &.outline {
+            background-color: transparent;
+            border-color: var(--ui-border);
+            color: var(--ui-text);
+
+            &:hover {
+                background-color: var(--ui-border);
+            }
+        }
+
+        &:hover {
+            filter: brightness(0.9);
+        }
+
+        /* --- גדלים (Size Variants) --- */
+        &.btn-sm {
+            padding: var(--space-1) var(--space-3);
+            font-size: var(--font-size-xs);
+        }
+
+        &.btn-lg {
+            padding: var(--space-3) var(--space-6);
+            font-size: var(--font-size-base);
+        }
+
+        /* --- כפתור ריבועי לאייקון בלבד: <button class="btn btn-icon"><svg .../></button> --- */
+        &.btn-icon {
+            padding: var(--space-2);
+            aspect-ratio: 1 / 1;
+        }
+
+        /* --- מצב טעינה: <button class="btn is-loading">שמור</button>
+               הטקסט נשאר ל-screen readers אך מוסתר ויזואלית, וספינר תופס את מקומו --- */
+        &.is-loading {
+            position: relative;
+            color: transparent;
+
+            &::after {
+                content: '';
+                position: absolute;
+                width: 16px;
+                height: 16px;
+                border-radius: 50%;
+                border: 2px solid rgba(255, 255, 255, 0.4);
+                border-top-color: #fff;
+                animation: spin 0.6s linear infinite;
+            }
+
+            &.outline::after {
+                border-color: rgba(37, 99, 235, 0.25);
+                border-top-color: var(--ui-primary);
+            }
+        }
+    }
+
+    /* כפתור סגירה גנרי (×)
+        שימוש: <button class="icon-close-btn" aria-label="סגור">&times;</button>
+    */
+    .icon-close-btn {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        line-height: 1;
+        color: var(--ui-text-muted);
+        cursor: pointer;
+        padding: 0;
+        transition: color var(--ui-transition);
+
+        &:hover {
+            color: var(--ui-danger);
+        }
+    }
+
+    /*===========================================
+     6. כרטיסים (Cards)
+    =========================================*/
+
+    /*   שימוש: <div class="card">
+                <div class="card-header">כותרת</div>
+                תוכן הכרטיס...
+                <div class="card-footer"><span>עודכן היום</span><button class="btn btn-sm">עריכה</button></div>
+              </div> */
+    .card {
+        background-color: var(--ui-surface);
+        border: 1px solid var(--ui-border);
+        border-radius: var(--ui-radius);
+        padding: var(--space-5);
+        box-shadow: var(--shadow-md);
+
+        .card-header {
+            font-size: var(--font-size-lg);
+            font-weight: var(--font-weight-bold);
+            margin-bottom: var(--space-3);
+            border-bottom: 1px solid var(--ui-border);
+            padding-bottom: var(--space-2);
+        }
+
+        /* משלים את card-header - שורת פעולות/מטא-מידע בתחתית הכרטיס */
+        .card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: var(--space-3);
+            border-top: 1px solid var(--ui-border);
+            padding-top: var(--space-3);
+        }
+    }
+
+    /* כרטיס KPI/מספר גדול לדשבורדים.
+       שימוש: <div class="stat-card">
+                 <div class="label">משתמשים פעילים</div>
+                 <div class="value">1,204</div>
+                 <div class="delta positive">+12% השבוע</div>
+               </div> */
+    .stat-card {
+        background-color: var(--ui-surface);
+        border: 1px solid var(--ui-border);
+        border-radius: var(--ui-radius);
+        box-shadow: var(--shadow-sm);
+        padding: var(--space-5);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+
+        .label {
+            font-size: var(--font-size-sm);
+            color: var(--ui-text-muted);
+            font-weight: var(--font-weight-medium);
+        }
+
+        .value {
+            font-size: var(--font-size-2xl);
+            font-weight: var(--font-weight-bold);
+            color: var(--ui-text);
+            line-height: var(--line-height-tight);
+        }
+
+        .delta {
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-semibold);
+            color: var(--ui-text-muted);
+
+            &.positive {
+                color: var(--ui-success);
+            }
+
+            &.negative {
+                color: var(--ui-danger);
+            }
+        }
+    }
+
+    /* 5. תיבות התראה (Alerts)
+       שימוש: <div class="alert">מידע כללי</div>
+              <div class="alert success">הפעולה בוצעה בהצלחה</div>
+              <div class="alert danger">שגיאה - נסו שוב</div> */
+    .alert {
+        padding: 12px 16px;
+        border-radius: var(--ui-radius);
+        font-size: 14px;
+        font-weight: 500;
+        background-color: var(--ui-info-bg);
+        border: 1px solid var(--ui-info-border);
+        color: var(--ui-info-text);
+
+        &.success {
+            background-color: var(--ui-success-bg);
+            border-color: var(--ui-success-border);
+            color: var(--ui-success-text);
+        }
+
+        &.danger,
+        &.error {
+            background-color: var(--ui-danger-bg);
+            border-color: var(--ui-danger-border);
+            color: var(--ui-danger-text);
+        }
+    }
+
+    /* 6. טבלאות (Tables)
+       שימוש: <div class="table-container"><table><thead>...</thead><tbody>...</tbody></table></div> */
+    .table-container {
+        width: 100%;
+        overflow-x: auto;
+        border: 1px solid var(--ui-border);
+        border-radius: var(--ui-radius);
+        background-color: var(--ui-surface);
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: right;
+            font-size: var(--font-size-sm);
+
+            th,
+            td {
+                padding: var(--space-3) var(--space-4);
+            }
+
+            th {
+                background-color: var(--ui-bg);
+                font-weight: var(--font-weight-semibold);
+                color: var(--ui-text-muted);
+            }
+
+            tr {
+                border-bottom: 1px solid var(--ui-border);
+            }
+
+            tr:last-child td {
+                border-bottom: none;
+            }
+
+            thead.sticky {
+                position: sticky;
+                top: 0;
+            }
+        }
+    }
+
+    /* =================================================
+       8. רכיבים נוספים: Switch, Badge, Progress    
+   =================================================== */
+
+    /* תג (Badge) - לסטטוסים
+       שימוש: <span class="badge">חדש</span>
+              <span class="badge primary">מומלץ</span> */
+    .badge {
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+        background-color: var(--ui-border);
+        color: var(--ui-text);
+
+        &.primary {
+            background-color: var(--ui-primary);
+            color: #fff;
+        }
+
+        &.success {
+            background-color: var(--ui-success);
+            color: #fff;
+        }
+    }
+
+    /* פס התקדמות (Progress Bar)
+       שימוש: <div class="progress-bar"><div class="progress-fill" style="width: 65%"></div></div> */
+    .progress-bar {
+        width: 100%;
+        height: 8px;
+        background-color: var(--ui-border);
+        border-radius: var(--ui-radius);
+        overflow: hidden;
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--ui-primary);
+            transition: width 0.3s ease;
+        }
+    }
+
+    /* מודל בסיסי (Modal/Overlay)
+       שימוש: <div class="modal-overlay hidden">
+                <div class="card">...תוכן המודל...<div class="form-actions">...</div></div>
+              </div> */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: var(--z-modal);
+    }
+
+    /* דיאלוג נייטיבי (<dialog>)
+        שימוש: const dialog=document.createElement('dialog');
+            dialog.className='dialog';
+            dialog.innerHTML='<div class="dialog-box">...</div>';
+            document.body.appendChild(dialog);
+            dialog.showModal();
+        לסגירה עם אנימציית יציאה: 
+            dialog.classList.add('closing') ואז setTimeout(()=> dialog.close(), 300)
+    */
+    .dialog {
+        padding: 0;
+        border: none;
+        background: transparent;
+        max-width: 400px;
+        width: 90%;
+        overflow: visible;
+
+        &::backdrop {
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(1.5px);
+            opacity: 0;
+            transition: opacity var(--ui-transition);
+        }
+
+        &[open]::backdrop {
+            opacity: 1;
+        }
+
+        &.closing::backdrop {
+            opacity: 0;
+        }
+
+        .dialog-box {
+            background-color: var(--ui-surface);
+            color: var(--ui-text);
+            padding: var(--space-6);
+            border-radius: var(--ui-radius);
+            box-shadow: var(--shadow-xl);
+            animation: slideInUp var(--anim-duration) ease-out;
+        }
+
+        &.closing .dialog-box {
+            animation: dialogOut var(--anim-duration) ease-in forwards;
+        }
+    }
+
+    /* כרטיס אינפוט עם אייקון תומך */
+    .input-icon {
+        position: relative;
+        display: flex;
+        align-items: center;
+
+        /* padding/inset-inline-* מסתגלים אוטומטית לכיוון (RTL/LTR) לפי ה-dir/direction בפועל,
+           בניגוד ל-padding-left/left הקבועים שהיו כאן - אלה תמיד "התחלת" השורה, איפה שזה לא יהיה */
+        input {
+            padding-inline-start: 36px;
+        }
+
+        i {
+            position: absolute;
+            inset-inline-start: 12px;
+            color: var(--ui-text-muted);
+        }
+    }
+
+    /* =================================================
+       9. טאבים (Tabs)
+       =================================================== */
+    /* שימוש: <div class="tabs-container">
+                <div class="tab-nav"><button class="tab-btn is-active">כללי</button><button class="tab-btn">מתקדם</button></div>
+                <div class="tab-content">תוכן הטאב הפעיל</div>
+              </div> */
+    .tabs-container {
+        width: 100%;
+
+        .tab-nav {
+            display: flex;
+            border-bottom: 1px solid var(--ui-border);
+            gap: 16px;
+            margin-bottom: 16px;
+            padding: 0;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            border-radius: 0;
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--ui-text-muted);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -1px;
+            /* יוצר חפיפה עם הגבול התחתון של הניווט */
+            transition: color var(--ui-transition), border-color var(--ui-transition);
+
+            &:hover {
+                color: var(--ui-primary);
+            }
+
+            /* מצב פעיל מנוהל על ידי JS */
+            &.is-active {
+                color: var(--ui-primary);
+                border-bottom-color: var(--ui-primary);
+            }
+        }
+
+        .tab-content {
+            padding: 8px 0;
+            /* התוכן עצמו יוסתר או יוצג באמצעות הקלאס .hidden */
+        }
+    }
+
+    /* =================================================
+       10. תפריט נפתח (Dropdown)
+       =================================================== */
+    /* שימוש: <div class="dropdown">
+                <button class="btn outline">אפשרויות</button>
+                <div class="dropdown-menu hidden">
+                  <button class="dropdown-item">עריכה</button>
+                  <button class="dropdown-item">מחיקה</button>
+                </div>
+              </div> */
+    .dropdown {
+        position: relative;
+        display: inline-block;
+
+        /* המעטפת של התפריט עצמו - תוסתר כברירת מחדל בעזרת .hidden */
+        .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            inset-inline-start: 0;
+            /* "התחלת" השורה - נצמד לימין ב-RTL ולשמאל ב-LTR אוטומטית */
+            margin-top: 8px;
+            background-color: var(--ui-surface);
+            border: 1px solid var(--ui-border);
+            border-radius: var(--ui-radius);
+            box-shadow: var(--shadow-lg);
+            min-width: 180px;
+            z-index: var(--z-dropdown);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .dropdown-item {
+            padding: 10px 16px;
+            color: var(--ui-text);
+            text-decoration: none;
+            font-size: 14px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            text-align: start;
+            width: 100%;
+            transition: background-color var(--ui-transition);
+
+            &:hover {
+                background-color: var(--ui-bg);
+            }
+
+            &:not(:last-child) {
+                border-bottom: 1px solid #f1f5f9;
+            }
+        }
+    }
+
+
+    /* =================================================
+       12. Tooltips (בועיות מידע)    
+       =================================================== */
+    /* שימוש: <button data-tooltip="שמור שינויים" class="btn btn-icon">💾</button>
+       מוצג גם ב-hover וגם ב-focus (נגיש למקלדת) */
+
+    [data-tooltip] {
+        position: relative;
+        cursor: help;
+
+        &::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%) translateY(-8px);
+            background-color: var(--ui-text);
+            color: var(--ui-surface);
+            padding: 6px 10px;
+            font-size: 12px;
+            border-radius: 4px;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity var(--ui-transition), transform var(--ui-transition);
+            pointer-events: none;
+            z-index: var(--z-tooltip);
+        }
+
+        /* הצגה במעבר עכבר, וגם במיקוד מקלדת (נגישות) */
+        &:hover::after,
+        &:focus-visible::after {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(-4px);
+        }
+    }
+
+    /* =================================================
+       13. מתג (Toggle Switch) - מותאם לכיווניות RTL
+       =================================================== */
+    /* שימוש: <label class="toggle-switch"><input type="checkbox">התראות במייל</label> */
+    .toggle-switch {
+        --toggle-height: 18px;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--ui-text);
+
+        input[type="checkbox"] {
+            appearance: none;
+            width: 40px;
+            height: 24px;
+            background-color: var(--ui-border);
+            border-radius: 12px;
+            position: relative;
+            cursor: pointer;
+            outline: none;
+            transition: background-color var(--ui-transition);
+            margin: 0;
+
+            &:focus-visible {
+                box-shadow: var(--ui-focus-ring);
+            }
+
+            &::after {
+                content: '';
+                position: absolute;
+                top: 2px;
+                inset-inline-start: 2px;
+                /* "התחלת" השורה - מתחיל מימין ב-RTL ומשמאל ב-LTR, אוטומטית */
+                width: 20px;
+                height: 20px;
+                background-color: #fff;
+                border-radius: 50%;
+                transition: inset-inline-start var(--ui-transition);
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+            }
+
+            &:checked {
+                background-color: var(--ui-primary);
+            }
+
+            &:checked::after {
+                /* מזיזים את ה-inset עצמו במקום transform: translateX, כי כיוון ה-X
+                   מתהפך בין RTL ל-LTR אבל inset-inline-start תמיד "מתקדם" בכיוון הנכון */
+                inset-inline-start: 18px;
+            }
+        }
+
+        &.low {
+            --toggle-height: 18px
+        }
+    }
+
+    /* =================================================
+       15. ספינר טעינה (Loader)
+       =================================================== */
+
+    .spinner {
+        display: inline-block;
+        width: 24px;
+        height: 24px;
+        border: 3px solid var(--ui-border);
+        border-top-color: var(--ui-primary);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+    }
+
+    /* גרסה קטנה יותר לכפתורים */
+    .spinner.small {
+        width: 16px;
+        height: 16px;
+        border-width: 2px;
+    }
+
+
+    /* =================================================
+       16. תגיות / גלולות סטטוס (Tags & Pills)
+       =================================================== */
+    /* שימוש: <span class="tag success">פעיל</span> <span class="tag danger">חסום</span> */
+
+    .tag {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px 12px;
+        border-radius: 9999px;
+        /* צורת גלולה (Pill) */
+        font-size: 12px;
+        font-weight: 600;
+        background-color: var(--ui-neutral-bg);
+        color: var(--ui-text-muted);
+        white-space: nowrap;
+
+        /* צבעי סטטוס קלאסיים לניהול מערכות - אותם tokens כמו ב-.alert, כדי שהצבעים
+           יישארו עקביים בין שני הרכיבים ויסתגלו יחד למצב כהה */
+
+        &.success {
+            background-color: var(--ui-success-bg);
+            color: var(--ui-success-text);
+        }
+
+        &.warning {
+            background-color: var(--ui-warning-bg);
+            color: var(--ui-warning-text);
+        }
+
+        &.danger,
+        &.error {
+            background-color: var(--ui-danger-bg);
+            color: var(--ui-danger-text);
+        }
+
+        &.primary {
+            background-color: var(--ui-info-bg);
+            color: var(--ui-info-text);
+        }
+    }
+
+    /* =================================================
+       17. מצב ריק (Empty State)
+       =================================================== */
+    /* שימוש: <div class="empty-state"><h3>אין תוצאות</h3><p>נסו לשנות את מסנני החיפוש</p></div> */
+
+    .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 48px 24px;
+        text-align: center;
+        background-color: var(--ui-bg);
+        border: 2px dashed var(--ui-border);
+        border-radius: var(--ui-radius);
+        color: var(--ui-text-muted);
+        margin: 16px 0;
+
+        .empty-icon {
+            font-size: 40px;
+            margin-bottom: 16px;
+            opacity: 0.6;
+        }
+
+        h4 {
+            margin: 0 0 8px 0;
+            color: var(--ui-text);
+            font-size: 18px;
+        }
+
+        p {
+            margin: 0 0 24px 0;
+            max-width: 400px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+    }
+
+    /* =================================================
+       18. אקורדיון (Accordion / Details)
+       =================================================== */
+
+    /* שימוש בתגית המובנית <details> ו-<summary> חוסך המון JS
+       דוגמה: <details class="accordion"><summary>שאלה נפוצה</summary><div class="accordion-content">התשובה...</div></details> */
+    .accordion {
+        background-color: var(--ui-surface);
+        border: 1px solid var(--ui-border);
+        border-radius: var(--ui-radius);
+        overflow: hidden;
+
+        &[open] summary {
+            border-bottom: 1px solid var(--ui-border);
+            background-color: var(--ui-bg);
+        }
+
+        summary {
+            padding: 12px 16px;
+            font-weight: 600;
+            cursor: pointer;
+            list-style: none;
+            /* מסתיר את החץ הרגיל */
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background-color var(--ui-transition);
+
+            &:hover {
+                background-color: var(--ui-bg);
+            }
+
+            /* חץ מותאם אישית (מבוסס CSS טהור) */
+            &::after {
+                content: "";
+                width: 8px;
+                height: 8px;
+                border-right: 2px solid var(--ui-text-muted);
+                border-bottom: 2px solid var(--ui-text-muted);
+                transform: rotate(45deg);
+                transition: transform var(--ui-transition);
+            }
+        }
+
+        /* כשהאקורדיון פתוח, החץ מתהפך */
+        &[open] summary::after {
+            transform: rotate(-135deg);
+        }
+
+        .accordion-content {
+            padding: 16px;
+            font-size: 14px;
+        }
+    }
+
+    /* =================================================
+       19. התראות קופצות (Toasts)
+       =================================================== */
+    /* שימוש: <div class="toast-container (גם center - להופעה מלמטה באמצע הרוחב)">
+                <div class="toast success">השמירה בוצעה בהצלחה</div>
+              </div>
+        יוצרים .toast חדש דינמית מ-JS בכל פעם שרוצים להציג הודעה, ומסירים אותו אחרי כמה שניות
+        לסגירה עם אנימציית יציאה: 
+            toast.classList.add('closing') ואז setTimeout(()=> toast.close(), 300)
+    */
+
+    .toast-container {
+        position: fixed;
+        bottom: 24px;
+        inset-inline-start: 24px;
+        /* "התחלת" השורה - שמאל-למטה ב-RTL, ימין-למטה ב-LTR, אוטומטית ובלי לגעת בקוד */
+        display: flex;
+        flex-direction: column-reverse;
+        gap: 12px;
+        z-index: var(--z-toast);
+        pointer-events: none;
+        /* מאפשר לחיצה על מה שמתחת כשהמרווח ריק */
+        align-items: stretch;
+
+        /* קלאס סנטר גורם לטואסטים להופיע מלמטה במרכז המסך */
+        &.center {
+            inset-inline-start: unset;
+            left: 50%;
+            transform: translateX(-50%);
+
+            .toast {
+                animation: slideInUp 0.3s ease forwards;
+            }
+        }
+    }
+
+    .toast {
+        background-color: var(--ui-surface);
+        border-inline-start: 4px solid var(--ui-primary);
+        /* סמן צבעוני לסטטוס - "התחלת" השורה, לא בהכרח שמאל */
+        box-shadow: var(--shadow-xl);
+        padding: 12px 20px;
+        border-radius: var(--ui-radius);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 14px;
+        font-weight: 500;
+        pointer-events: auto;
+        animation: slideInLeft 0.3s ease forwards;
+        /* לא מותאם ל-ltr. לבדוק האם אפשר לסדר את זה */
+
+        &.success {
+            border-color: var(--ui-success);
+        }
+
+        &.danger,
+        &.error {
+            border-color: var(--ui-danger);
+        }
+
+        &.warning {
+            border-color: var(--ui-warning);
+        }
+
+        &.info {
+            border-color: var(--ui-info);
+        }
+
+        /* הוספת fill לטואסט בצבע מלא */
+        &.fill {
+            border: none;
+            background-color: var(--ui-info-text);
+            color: var(--ui-info-bg);
+
+            &.success {
+                background-color: var(--ui-success-text);
+                color: var(--ui-success-bg);
+            }
+
+            &.danger,
+            &.error {
+                background-color: var(--ui-danger-text);
+                color: var(--ui-danger-bg);
+            }
+
+            &.warning {
+                background-color: var(--ui-warning-text);
+                color: var(--ui-warning-bg);
+            }
+        }
+
+        &.closing.closing.closing {
+            animation: fadeOut 0.3s ease forwards;
+        }
+
+        .toast-icon {
+            font-size: var(--font-size-lg);
+            line-height: 1;
+        }
+    }
+
+    /* =================================================
+       20. סליידר מעוצב (Range Slider)
+       =================================================== */
+
+    .range-slider {
+        width: 100%;
+        appearance: none;
+        background: transparent;
+        cursor: pointer;
+
+        /* הפס עצמו (Track) - כרום/ספארי/אדג' */
+        &::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            background: var(--ui-border);
+            border-radius: 4px;
+        }
+
+        /* הפס עצמו (Track) - פיירפוקס */
+        &::-moz-range-track {
+            width: 100%;
+            height: 6px;
+            background: var(--ui-border);
+            border-radius: 4px;
+        }
+
+        &::-moz-range-progress {
+            height: 6px;
+            background: var(--ui-primary);
+            border-radius: 4px;
+        }
+
+        /* הכפתור הנגרר (Thumb) - כרום/ספארי/אדג' */
+        &::-webkit-slider-thumb {
+            appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: var(--ui-primary);
+            margin-top: -5px;
+            /* מרכז את הכפתור על הפס */
+            transition: transform 0.1s;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        /* הכפתור הנגרר (Thumb) - פיירפוקס */
+        &::-moz-range-thumb {
+            height: 16px;
+            width: 16px;
+            border: none;
+            border-radius: 50%;
+            background: var(--ui-primary);
+            transition: transform 0.1s;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        &::-webkit-slider-thumb:hover,
+        &::-moz-range-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* מסירים את קו המתאר הדפדפני, אבל תמיד עם תחליף גלוי לניווט מקלדת */
+        &:focus {
+            outline: none;
+        }
+
+        &:focus-visible {
+            box-shadow: var(--ui-focus-ring);
+            border-radius: 4px;
+        }
+    }
+
+    /* =================================================
+       21. מקשי מקלדת (Keyboard Shortcuts)
+       =================================================== */
+
+    kbd {
+        display: inline-block;
+        padding: 3px 6px;
+        font-size: 11px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-weight: 600;
+        line-height: 1;
+        color: var(--ui-text-muted);
+        background-color: var(--ui-bg);
+        border: 1px solid var(--ui-border);
+        border-bottom-width: 2px;
+        /* נותן תחושת תלת-ממד של מקש */
+        border-radius: 4px;
+        direction: ltr;
+        /* תמיד משמאל לימין עבור מקשים אנגליים */
+    }
+
+    /* =================================================
+       22. שלד טעינה (Skeleton Loader)
+       =================================================== */
+
+    /* דוגמת שימוש:
+       <div class="skeleton text"></div>
+       <div class="skeleton circle"></div> */
+    .skeleton {
+        background: linear-gradient(90deg, var(--ui-skeleton-base) 25%, var(--ui-skeleton-shine) 50%, var(--ui-skeleton-base) 75%);
+        background-size: 200% 100%;
+        animation: skeleton-loading 1.5s infinite;
+        border-radius: var(--ui-radius);
+    }
+
+    .skeleton.text {
+        height: 16px;
+        width: 100%;
+        margin-bottom: 8px;
+
+        &:last-child {
+            width: 70%;
+            /* השורה האחרונה בפסקה בדרך כלל קצרה יותר - נראה יותר טבעי */
+            margin-bottom: 0;
+        }
+    }
+
+    .skeleton.circle {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+
+        /* אותם שמות גודל כמו ב-.avatar, כדי שהשלד יתאים בדיוק לרכיב האמיתי שהוא מחליף זמנית */
+        &.small {
+            width: 28px;
+            height: 28px;
+        }
+
+        &.large {
+            width: 56px;
+            height: 56px;
+        }
+    }
+
+    /* שלד טעינה שלם לכרטיס משתמש/פוסט - אווטאר + שתי שורות טקסט.
+       שימוש: <div class="skeleton-card">
+                 <div class="skeleton circle"></div>
+                 <div class="skeleton-card-lines">
+                   <div class="skeleton text"></div>
+                   <div class="skeleton text"></div>
+                 </div>
+               </div> */
+    .skeleton-card {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        padding: var(--space-4);
+        background-color: var(--ui-surface);
+        border: 1px solid var(--ui-border);
+        border-radius: var(--ui-radius);
+
+        .skeleton-card-lines {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2);
+        }
+    }
+
+    /* =================================================
+       23. אווטאר / תמונת פרופיל (Avatar)
+       =================================================== */
+    /* שימוש: <div class="avatar">מכ</div> (ראשי תיבות כברירת מחדל)
+              <div class="avatar large"><img src="..."></div> (תמונה בפועל) */
+
+    .avatar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background-color: var(--ui-primary);
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 16px;
+        text-transform: uppercase;
+        user-select: none;
+        overflow: hidden;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        &.small {
+            width: 28px;
+            height: 28px;
+            font-size: 12px;
+        }
+
+        &.large {
+            width: 56px;
+            height: 56px;
+            font-size: 20px;
+        }
+    }
+
+    /* =================================================
+       24. קו מפריד חכם (Divider with Text)
+       =================================================== */
+    /* שימוש: <div class="divider">או</div> */
+    .divider {
+        display: flex;
+        align-items: center;
+        text-align: center;
+        color: var(--ui-text-muted);
+        font-size: 14px;
+        margin: 24px 0;
+
+        &::before,
+        &::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid var(--ui-border);
+        }
+
+        /* שימוש במרווח לוגי כדי שיתאים אוטומטית ל-RTL או LTR */
+        &:not(:empty)::before {
+            margin-inline-end: 16px;
+        }
+
+        &:not(:empty)::after {
+            margin-inline-start: 16px;
+        }
+    }
+}
+
+
+/*==================================================
+FILE PATH: \frame-animations.css
+==================================================*/
+
+
+/*========================================================
+קובץ אנימציות.
+מכיל קלאסים שמפעילים אנימציות, ואת הגדרות האנימציות עצמן.
+מכיל בנוסף הגדרות למשתמשי הפחתת תנועה.
+כל ההגדרות בתוך שכבה כדי שיוכלו להידרס בקלות (הגדרות הפחתת תנועה עם אימפורטנט, ולא ניתנות לדריסה)
+=========================================================*/
+
+@layer standart {
+    /* =================================================
+       28. קלאסים להפעלת אנימציות (Utility Classes)
+       =================================================== */
+
+    /* --- חשיפה והעלמה (Fades) --- */
+    .fade-in {
+        animation: fadeIn var(--anim-duration) var(--anim-timing) forwards;
+    }
+
+    .fade-out {
+        animation: fadeOut var(--anim-duration) var(--anim-timing) forwards;
+    }
+
+    /* --- החלקה פנימה (Slide In) --- */
+    .slide-in-up {
+        animation: slideInUp var(--anim-duration) var(--anim-timing) forwards;
+    }
+
+    .slide-in-down {
+        animation: slideInDown var(--anim-duration) var(--anim-timing) forwards;
+    }
+
+    .slide-in-right {
+        animation: slideIn var(--anim-duration) var(--anim-timing) forwards;
+    }
+
+    .slide-in-left {
+        animation: slideInLeft var(--anim-duration) var(--anim-timing) forwards;
+    }
+
+    /* --- החלקה החוצה (Slide Out) --- */
+    .slide-out-up {
+        animation: slideOutUp var(--anim-duration) var(--anim-timing) forwards;
+    }
+
+    .slide-out-down {
+        animation: slideOutDown var(--anim-duration) var(--anim-timing) forwards;
+    }
+
+    .slide-out-right {
+        animation: slideOutRight var(--anim-duration) var(--anim-timing) forwards;
+    }
+
+    .slide-out-left {
+        animation: slideOutLeft var(--anim-duration) var(--anim-timing) forwards;
+    }
+
+    /* --- זום וכיווץ (Zooms) --- */
+    .zoom-in {
+        animation: zoomIn var(--anim-duration) var(--anim-timing) forwards;
+    }
+
+    .zoom-out {
+        animation: zoomOut var(--anim-duration) var(--anim-timing) forwards;
+    }
+
+    .scale-up {
+        transition: transform 0.2s ease;
+    }
+
+    .scale-up:hover {
+        transform: scale(1.05);
+    }
+
+    /* --- משיכת תשומת לב (Attention Seekers) --- */
+    .shake {
+        animation: shake 0.5s cubic-bezier(.36, .07, .19, .97) both;
+    }
+
+    /* מעולה לשגיאת התחברות או קלט שגוי */
+    .pulse {
+        animation: pulse 2s infinite;
+    }
+
+    /* מצוין לחיווי סטטוס "חי" או מוקד תשומת לב */
+    .flash {
+        animation: flash 1s ease-in-out infinite;
+    }
+
+    .bounce {
+        animation: bounce 1s ease infinite;
+    }
+
+    /* --- סיבובים (Spins - לטעינה או רענון) --- */
+    .spin {
+        animation: spin 1s linear infinite;
+    }
+
+    .spin-reverse {
+        animation: spinAnimReverse 1s linear infinite;
+    }
+
+    /* --- היפוכים (Flips - לכרטיסיות נתונים) --- */
+    .flip-in-x {
+        animation: flipInX 0.6s var(--anim-timing) forwards;
+    }
+
+    .flip-in-y {
+        animation: flipInY 0.6s var(--anim-timing) forwards;
+    }
+
+
+
+    /* =================================================
+       29. Keyframes (הגדרת התנועות עצמן)    
+       =================================================== */
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    @keyframes fadeOut {
+        from {
+            opacity: 1;
+        }
+
+        to {
+            opacity: 0;
+        }
+    }
+
+    @keyframes slideInUp {
+        from {
+            opacity: 0;
+            transform: translateY(var(--anim-dist-y));
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes slideInDown {
+        from {
+            opacity: 0;
+            transform: translateY(calc(var(--anim-dist-y) * -1));
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes slideInRight {
+        from {
+            opacity: 0;
+            transform: translateX(var(--anim-dist-x));
+        }
+
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    @keyframes slideInLeft {
+        from {
+            opacity: 0;
+            transform: translateX(calc(var(--anim-dist-x) * -1));
+        }
+
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    @keyframes slideOutUp {
+        from {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        to {
+            opacity: 0;
+            transform: translateY(calc(var(--anim-dist-y) * -1));
+        }
+    }
+
+    @keyframes slideOutDown {
+        from {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        to {
+            opacity: 0;
+            transform: translateY(var(--anim-dist-y));
+        }
+    }
+
+    @keyframes slideOutRight {
+        from {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        to {
+            opacity: 0;
+            transform: translateX(var(--anim-dist-x));
+        }
+    }
+
+    @keyframes slideOutLeft {
+        from {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        to {
+            opacity: 0;
+            transform: translateX(calc(var(--anim-dist-x) * -1));
+        }
+    }
+
+    @keyframes dialogOut {
+        from {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+
+        to {
+            opacity: 0;
+            transform: scale(0.95) translateY(calc(var(--anim-dist-y) * -1));
+        }
+    }
+
+    @keyframes zoomIn {
+        from {
+            opacity: 0;
+            transform: scale(var(--anim-scale));
+        }
+
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    @keyframes zoomOut {
+        from {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        to {
+            opacity: 0;
+            transform: scale(var(--anim-scale));
+        }
+    }
+
+    @keyframes shake {
+
+        10%,
+        90% {
+            transform: translate3d(-1px, 0, 0);
+        }
+
+        20%,
+        80% {
+            transform: translate3d(2px, 0, 0);
+        }
+
+        30%,
+        50%,
+        70% {
+            transform: translate3d(-4px, 0, 0);
+        }
+
+        40%,
+        60% {
+            transform: translate3d(4px, 0, 0);
+        }
+    }
+
+    @keyframes pulse {
+        0% {
+            transform: scale(1);
+            box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4);
+        }
+
+        70% {
+            transform: scale(1.02);
+            box-shadow: 0 0 0 6px rgba(37, 99, 235, 0);
+        }
+
+        100% {
+            transform: scale(1);
+            box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+        }
+    }
+
+    @keyframes flash {
+
+        0%,
+        50%,
+        100% {
+            opacity: 1;
+        }
+
+        25%,
+        75% {
+            opacity: 0.3;
+        }
+    }
+
+    @keyframes bounce {
+
+        0%,
+        100% {
+            transform: translateY(0);
+        }
+
+        50% {
+            transform: translateY(-5px);
+        }
+    }
+
+    @keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    @keyframes spinAnimReverse {
+        from {
+            transform: rotate(360deg);
+        }
+
+        to {
+            transform: rotate(0deg);
+        }
+    }
+
+    @keyframes flipInX {
+        from {
+            transform: perspective(400px) rotate3d(1, 0, 0, 90deg);
+            opacity: 0;
+        }
+
+        to {
+            transform: perspective(400px) rotate3d(1, 0, 0, 0deg);
+            opacity: 1;
+        }
+    }
+
+    @keyframes flipInY {
+        from {
+            transform: perspective(400px) rotate3d(0, 1, 0, 90deg);
+            opacity: 0;
+        }
+
+        to {
+            transform: perspective(400px) rotate3d(0, 1, 0, 0deg);
+            opacity: 1;
+        }
+    }
+
+    @keyframes skeleton-loading {
+        0% {
+            background-position: 200% 0;
+        }
+
+        100% {
+            background-position: -200% 0;
+        }
+    }
+
+    /* מכבה בפועל את כל האנימציות והמעברים בספרייה עבור מי שהגדיר
+       prefers-reduced-motion במערכת ההפעלה שלו, מבלי לשבור פריסה או תפקוד */
+    @media (prefers-reduced-motion: reduce) {
+
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.001ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.001ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}

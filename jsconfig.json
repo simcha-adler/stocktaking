@@ -1,0 +1,19 @@
+{
+    "compilerOptions": {
+        "checkJs": true,
+        "target": "ESNext",
+        "moduleResolution": "bundler",
+        "lib": "es2025",
+        "noImplicitAny": false,
+        "strictNullChecks": false
+    },
+    "exclude": [
+        "node_modules",
+        "dist",
+        "היסטוריית קבצים"
+    ],
+    "include": [
+        "src/**/*.js",
+        "doc/**/*.d.ts"
+    ]
+}
