@@ -13,7 +13,7 @@ async function duplicateManager(items) {
             value: item,
             theme: 'primary',
         })),
-        cancelBtn: { text: 'ביטול', value: null },
+        cancelBtn: { text: 'ביטול' },
     });
     return picked ?? undefined;
 }

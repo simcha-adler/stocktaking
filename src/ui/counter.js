@@ -11,7 +11,8 @@ import { Modals } from "./modalsManager.js";
 const Modal = primaryUI.scanScreen;
 const UI = primaryUI.COUNTER;
 
-let sku;
+/** @type {string | number | null} */
+let sku = null;
 
 function loadListeners() {
     UI.openEditBtn.whenClick(() => {
@@ -29,7 +30,7 @@ function loadListeners() {
 
     UI.barcodeInput.when('keydown', async (e) => {
         if (e.key === 'Enter') {
-            const barcode = e.target.value.trim();
+            const barcode = UI.barcodeInput.value.trim();
             if (!barcode) return;
 
             const item = await actions.getItem(barcode);
@@ -46,14 +47,14 @@ function loadListeners() {
 
     UI.nameInput.when('keydown', async (e) => {
         if (e.key === 'Enter') {
-            const name = e.target.value.trim();
+            const name = UI.nameInput.value.trim();
             const item = await actions.getItemByName(name);
             if (item)
                 itemUpdated(item);
         }
     });
 
-    UI.nameInput.when('input', (e) => {
+    UI.nameInput.when('input', () => {
         // כאן אמור להיפתח תפריט השלמה אוטומטית
     });
 
@@ -87,6 +88,7 @@ function loadListeners() {
     });
 }
 
+/** @param {item} item */
 async function add1ToInventory(item) {
     const entry = await actions.counterUpdated({ item });
     if (!entry) return;
@@ -110,10 +112,8 @@ async function addInventory(overwrite = false) {
     if (qty <= 0) {
         const updateMinus = await Feedback.confirm({
             message: "כמות שלילית! לאשר?",
-            buttons: [
-                { text: 'כן. תאשר.', value: true, theme: 'primary' },
-                { text: 'לא. זו טעות.', value: false, theme: 'secondary' }
-            ]
+            confirmBtn: { text: 'כן. תאשר.', theme: 'primary' },
+            cancelBtn: { text: 'לא. זו טעות.', theme: 'secondary' },
         });
         if (!updateMinus) return cancelCounting();
     }
@@ -124,10 +124,8 @@ async function addInventory(overwrite = false) {
     if (overwrite && !await Feedback.confirm({
         message: 'פעולה זו תדרוס את הכמות הקיימת במקום להוסיף עליה!',
         title: 'זהירות',
-        buttons: [
-            { text: 'דרוס כמות קודמת', value: true, theme: 'danger' },
-            { text: 'ביטול', value: false, theme: 'secondary' }
-        ]
+        confirmBtn: { text: 'דרוס כמות קודמת', theme: 'danger' },
+        cancelBtn: { text: 'ביטול', theme: 'secondary' },
     })) return cancelCounting();
 
     // הוספה לקיים או יצירה מחדש
@@ -150,9 +148,10 @@ function resetMainInputs() {
     UI.barcodeInput.focus();
 }
 
+/** @param {item | null | undefined | void} item */
 function itemUpdated(item, nextToQty = true) {
     if (!item) return;
-    sku = item.sku;
+    sku = item.sku ?? null;
     UI.barcodeInput.value = item.barcode || '';
     UI.nameInput.value = item.name || '';
     UI.qtyInput.value = '1';

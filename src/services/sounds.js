@@ -3,10 +3,16 @@ class SoundManager {
     #audioCtx
 
     constructor() {
-        this.#audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        this.#audioCtx = new /** @type {typeof AudioContext} */ (Ctx)();
     }
 
     // פונקציית הבסיס שמייצרת את הצליל
+    /**
+     * @param {number} frequency
+     * @param {OscillatorType} type
+     * @param {number} duration
+     */
     #playTone(frequency, type, duration) {
         if (!this.#audioCtx) return;
 

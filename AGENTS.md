@@ -28,8 +28,10 @@
 - **הרצה ישנה (טרם עודכן):** `G:\dev\הפעל סופר מלאי.bat` — `python -m http.server` מ-`G:\dev` ועדיין מפנה ל-`newIndex.html` שלא קיים. לפיתוח — להשתמש ב-Vite.
 - **שם תיקיית הריפו בעברית** בנתיב המקומי — סיכון ב-URL ו-PWA; ריפו ASCII ועדכון ה-bat מתוכננים ב-`PLAN.md` §2.3.
 - דפדפן יעד בפועל: Chrome / Edge בדסקטופ. גיבוי חי (File System Access API) עובד רק שם.
-- בדיקת טיפוסים: `jsconfig.json` עם `checkJs: true`. הטיפוסים מוגדרים ב-JSDoc ובקבצי `doc/*.d.ts`.
-- אין בדיקות אוטומטיות (Vitest מתוכנן ב-`PLAN.md`).
+- בדיקת טיפוסים: `jsconfig.json` עם `checkJs`, `noImplicitAny` ו-`strictNullChecks`. הטיפוסים ב-JSDoc וב-`doc/*.d.ts`. חבילת `typescript` רק מריצה את הבדיקה; הקבצים נשארים `.js`.
+- `doc/short.d.ts` מתאר את `short.js` כמו שהוא. `$` מוצהר כמחזיר אלמנט, בלי `null`, כדי לא להציף את הקריאות הקיימות.
+- בדיקות: `npm test` (Vitest, `tests/unit/`). `npm run check` מריץ ESLint, אחר כך את בדיקת הטיפוסים, אחר כך את כל הטסטים, ועוצרת בכשלון הראשון.
+- לפני שסוכן מסיים שינוי קוד הוא קורא את `.cursor/skills/change-gate/SKILL.md`. כללי הכתיבה עצמם יושבים בכלל `.cursor/rules/change-gate.mdc`, שנטען תמיד, והסקיל לא נפתח לפני הכתיבה.
 
 ### תלויות — בתוך הפרויקט (npm / vendor)
 
@@ -43,7 +45,7 @@
 תיקיית **`js/`** בשורש — עותק ישן לפני המעבר ל-`src/`; **לא בשימוש** בהרצת Vite.
 
 ה-API של Feedback בפועל (גרסה 1.3.0): `alert`, `confirm({confirmBtn, cancelBtn})`, `prompt`, `menu({buttons, cancelBtn})`, `form({fields})`, `selector`, `closeAll`, `toast.success|info|error|warning`.
-- `confirm` **לא** מקבל `buttons`. הקוד הקיים מעביר `buttons` ל-`confirm`, והן מתעלמות ומוצגים כפתורי ברירת מחדל.
+- `confirm` מקבל `confirmBtn` ו-`cancelBtn`. אין לו `buttons`. ביטול, X ו-Esc מחזירים `false`.
 - `menu` מחזיר `null` בביטול (לא `'cancel'`).
 - `form` מחזיר אובייקט שטוח `{ [field.name]: value }`, או `null` בביטול.
 - `doc/FeedbackDoc.d.ts` הוא תיעוד ישן של הספרייה ואינו מעודכן.
@@ -312,7 +314,7 @@ Enter בשדה השם → `Catalog.searchByName` (מינימום 3 תווים) �
 
 - **שפה:** הערות, הודעות למשתמש וקומיטים בעברית. שמות מזהים באנגלית.
 - **מודולים:** כל מודול מייצא אובייקט אחד עם API (`export const Catalog = {...}`). מצב פרטי במשתנים ברמת המודול, או בשדות `#private` במחלקה.
-- **טיפוסים:** JSDoc (`/**@type {item} */`), עם `checkJs`.
+- **טיפוסים:** JSDoc (`/**@type {item} */`), עם `checkJs`, `noImplicitAny` ו-`strictNullChecks`.
 - **DOM:** דרך `$('id')` ו-`el.whenClick(...)` / `el.when('event', ...)` מ-short.js. גישה לאלמנטים רק דרך `UI.js`.
 - **דיאלוגים:** רק דרך `Feedback` (Promise-based, באמצעות `await`). לא להוסיף מודאלים סטטיים חדשים ל-HTML.
 - **צלילים:** `Sounder.success()` לפעולה תקינה, `.warning()` לדרישת תשומת לב, `.error()` לכישלון.

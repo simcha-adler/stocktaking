@@ -1,7 +1,7 @@
 import { Feedback } from '@simcha-adler/feedback-ui';
 import * as XLSX from 'xlsx';
 
-// פונקציית ייצוא לאקסל
+/** @param {item[]} items */
 export function exportToExcel(items) {
     if (items.length === 0) return Feedback.toast.error('אין נתונים לייצוא');
 

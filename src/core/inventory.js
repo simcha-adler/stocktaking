@@ -16,7 +16,7 @@ class InventoryManager {
 
     /**
     * אם לא נמצא ברשימת הספורים - הוסף את הפריט לרשימה
-    * @param {item} item
+    * @param {item | undefined} item
     */
     addItem(item) {
         if (!item?.sku) return;

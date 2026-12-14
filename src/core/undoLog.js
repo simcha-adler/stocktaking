@@ -35,10 +35,12 @@ export function planUndo(log, getItem) {
     const next = log.slice();
     while (next.length) {
         const entry = next[next.length - 1];
+        if (!entry) break;
         const item = getItem(entry.sku);
         const qty = item ? (Number(item.qty) || 0) : null;
         if (!item || qty !== entry.newQty) {
-            skipped.push(next.pop());
+            const removed = next.pop();
+            if (removed) skipped.push(removed);
             continue;
         }
         next.pop();

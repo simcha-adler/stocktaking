@@ -6,7 +6,7 @@ import { getState, setState } from '../state.js';
 /**
  * @typedef {object} dataToLogger
  * @property {'ADD_QTY' | 'SET_QTY' | 'NEW_ITEM' | 'UNDO'} action
- * @property {string | number} sku
+ * @property {string | number} [sku]
  * @property {number} [qty]
  * @property {string} [itemName]
  * @property {string} [barcode]
@@ -190,7 +190,8 @@ async function createBackupFile() {
             }],
         });
     } catch (err) {
-        if (err?.name !== 'AbortError') {
+        const name = err && typeof err === 'object' && 'name' in err ? err.name : undefined;
+        if (name !== 'AbortError') {
             console.error(err);
             Feedback.toast.error('שגיאה ביצירת קובץ הגיבוי');
             setState({ backup: 'failed' });

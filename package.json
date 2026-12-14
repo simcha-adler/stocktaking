@@ -6,9 +6,16 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "lint": "eslint .",
+    "types": "tsc -p jsconfig.json --noEmit",
+    "test": "vitest run",
+    "check": "npm run lint && npm run types && npm run test"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "typescript": "^7.0.2",
     "vite": "^6.0.3",
     "vitest": "^5.1.2"
   },

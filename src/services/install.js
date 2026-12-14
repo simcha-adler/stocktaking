@@ -1,13 +1,15 @@
 
 import { UI } from "../UI.js";
 
-let deferredPrompt;
+/** @type {BeforeInstallPromptEvent | null} */
+let deferredPrompt = null;
 
 function showInstallButtons() {
     if (UI.HOME.installAppBtn) UI.HOME.installAppBtn.style.display = 'inline-flex';
     if (UI.HOME.installAppMenuBtn) UI.HOME.installAppMenuBtn.style.display = 'block';
 }
 
+/** @param {BeforeInstallPromptEvent} e */
 export function showInstaller(e) {
     e.preventDefault();
     deferredPrompt = e;

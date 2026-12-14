@@ -12,8 +12,11 @@ import { applyQty } from "./countMath.js";
 import { planUndo, undoEffect } from "./undoLog.js";
 
 
+/**
+ * @param {{ item?: item, qty?: number, overwrite?: boolean }} args
+ */
 async function counterUpdated({ item, qty = 1, overwrite = false }) {
-    if (!item) {
+    if (!item || item.sku == null) {
         Sounder.error();
         return await Feedback.alert({ message: 'מוצר לא מזוהה. ספירת המוצר בוטלה.' });
     }
@@ -75,6 +78,7 @@ async function undoLast() {
 
     const entry = plan.applied;
     const item = Catalog.get(entry.sku);
+    if (!item) throw new Error('המוצר לביטול לא נמצא בקטלוג');
     const effect = undoEffect(entry);
     item.qty = effect.qty;
     if (effect.removeFromCounted) inventory.remove(entry.sku);
@@ -104,11 +108,11 @@ async function undoLast() {
 
 /**
  * טיפול ברשימת פריטים כאשר דרוש פריט מסויים.
- * @param {{items: item[], barcode?: string, toAdd?: boolean}} items
- * @returns {Promise<item | void>}
+ * @param {{ items?: item[], barcode?: string, toAdd?: boolean }} data
+ * @returns {Promise<item | null | undefined | void>}
  */
 async function getSpecItem({ items, barcode, toAdd = true }) {
-    /**@type {item} */
+    /** @type {item | null | undefined} */
     let item;
     if (!items) {
         if (toAdd) {
@@ -127,12 +131,14 @@ async function getSpecItem({ items, barcode, toAdd = true }) {
 }
 
 
+/** @param {string} barcode */
 async function getItem(barcode) {
     const items = Catalog.getByBarcode(barcode);
     const item = await getSpecItem({ items, barcode })
     return item;
 }
 
+/** @param {string} name */
 async function getItemByName(name) {
     const items = Catalog.searchByName(name);
     const item = await getSpecItem({ items, barcode: '', toAdd: false })
@@ -145,8 +151,7 @@ async function getItemByName(name) {
  * @returns {Promise<item | null>}
  */
 async function createItem(barcode = '') {
-    /**@type {item} */
-    const item = await Feedback.form({
+    const item = /** @type {item | null} */ (await Feedback.form({
         title: 'הוספת מוצר לקטלוג',
         confirmBtn: 'הוסף',
         fields: [
@@ -154,7 +159,7 @@ async function createItem(barcode = '') {
             { label: 'ברקוד', name: 'barcode', default: barcode },
             { label: 'שם המוצר', name: 'name' }
         ]
-    });
+    }));
 
     if (!item) {
         Sounder.warning();
@@ -167,9 +172,10 @@ async function createItem(barcode = '') {
         return null;
     }
 
-    for (const key of ['sku', 'name', 'barcode', 'barcode2']) {
-        if (typeof item[key] === 'string') item[key] = item[key].trim();
-    }
+    if (typeof item.sku === 'string') item.sku = item.sku.trim();
+    if (typeof item.name === 'string') item.name = item.name.trim();
+    if (typeof item.barcode === 'string') item.barcode = item.barcode.trim();
+    if (typeof item.barcode2 === 'string') item.barcode2 = item.barcode2.trim();
 
     const saved = await Catalog.set(item, true);
     if (!saved) return null;

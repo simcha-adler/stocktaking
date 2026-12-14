@@ -30,7 +30,7 @@ function normHeader(value) {
  * @param {item} item
  */
 export function isHeaderItem(item) {
-    const present = ['sku', 'name', 'barcode', 'barcode2']
+    const present = /** @type {const} */ (['sku', 'name', 'barcode', 'barcode2'])
         .map((key) => item[key])
         .filter((value) => value !== undefined && String(value).trim() !== '');
     if (!present.length) return false;

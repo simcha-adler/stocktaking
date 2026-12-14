@@ -34,11 +34,11 @@ function loadListeners() {
     //     UI.csvHelpText.toggleClass('active'); // לא קיים בעיצוב הנוכחי
     // });
 
-    UI.csvInput.when('change', (e) => {
-        const file = e.target.files[0];
+    UI.csvInput.when('change', () => {
+        const file = UI.csvInput.files && UI.csvInput.files[0];
         if (file)
             Modals.import.loadCatalog(file);
-        e.target.value = '';
+        UI.csvInput.value = '';
     });
 
     UI.exportBtn.whenClick(async () => {

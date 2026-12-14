@@ -25,11 +25,12 @@ function writeTx(stores, work) {
 }
 
 export const DBManager = {
+    /** @returns {Promise<void>} */
     init: function () {
         return new Promise((resolve, reject) => {
             const request = indexedDB.open(DB_NAME, DB_VERSION);
 
-            request.onupgradeneeded = (event) => {
+            request.onupgradeneeded = () => {
                 db = request.result;
 
                 // יצירת טבלה לקטלוג המוצרים
@@ -72,11 +73,13 @@ export const DBManager = {
 
     /**
      * פונקציה לשמירת פריט בספירה
-     * @param {item} item 
+     * @param {item} item
+     * @param {'catalog' | 'counts'} tableName
      * @returns {Promise<void>}
      */
     _saveItem: function (item, tableName) {
         return new Promise((resolve, reject) => {
+            /** @param {unknown} e */
             const error = (e) => {
                 Feedback.alert({ message: `שגיאה בשמירת פריט ${item.name || item.barcode} למסד הנתונים: ${e} \n הנתונים יימחקו בזמן רענון! \n נסה להוסיף 0 למוצר זה כדי לשמור את המלאי הקיים. \n אם השגיאה חוזרת, ייצא את הנתונים לפני רענון, או הפעל שחזור מגיבוי מיד אחרי הרענון. ` });
                 reject(e)
@@ -102,6 +105,7 @@ export const DBManager = {
      * מחיקה וכתיבה מחדש. בשימוש שחזור בלבד.
      * ייבוא קטלוג לא עובר כאן, כדי לא למחוק כמויות שנספרו.
      * @param {item[]} catalog
+     * @returns {Promise<void>}
      */
     saveCatalogBulk: function (catalog) {
         return new Promise((resolve) => {
@@ -175,6 +179,7 @@ export const DBManager = {
     /**@returns {Promise<(string | number)[]>} */
     getInventory: () => DBManager.getTable('counts'),
 
+    /** @param {'catalog' | 'counts' | 'system' | 'undo'} tableName */
     getTable: function (tableName) {
         return new Promise((resolve) => {
             const tx = db.transaction([tableName], 'readonly');
@@ -188,7 +193,10 @@ export const DBManager = {
         });
     },
 
-    /**@param {FileSystemHandle} handle */
+    /**
+     * @param {FileSystemHandle} handle
+     * @returns {Promise<void>}
+     */
     saveHandle: function (handle) {
         return new Promise((resolve, reject) => {
             const tx = db.transaction(['system'], 'readwrite');

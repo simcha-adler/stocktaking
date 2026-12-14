@@ -14,7 +14,8 @@ import { actionLog } from './core/actionLog.js';
 import { countSession } from './core/countSession.js';
 import { logger } from './core/logger.js';
 
-// בדיקה האם הדפדפן תומך ב-Service Workers
+// הרשמת ה-Service Worker כבויה בכוונה, עד ש-build מייצר SW שמכסה את ה-bundle.
+// eslint-disable-next-line no-constant-condition
 if ('serviceWorker' in navigator && false) {
     window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js')
@@ -36,9 +37,11 @@ document.when('DOMContentLoaded', async () => {
     window.when('beforeinstallprompt', (e) => showInstaller(e));
 
     // אתחול והפעלת המאזינים בכל המודאלים
-    Object.keys(Modals).forEach(modalKey => {
-        if ('init' in Modals[modalKey])
-            Modals[modalKey].init()
+    const modalKeys = /** @type {(keyof typeof Modals)[]} */ (Object.keys(Modals));
+    modalKeys.forEach(modalKey => {
+        const modal = Modals[modalKey];
+        if ('init' in modal && modal.init)
+            modal.init();
     });
 
     // קריאה ראשונית בהפעלת האפליקציה:

@@ -2,10 +2,11 @@
     "compilerOptions": {
         "checkJs": true,
         "target": "ESNext",
+        "module": "ESNext",
         "moduleResolution": "bundler",
-        "lib": "es2025",
-        "noImplicitAny": false,
-        "strictNullChecks": false
+        "lib": ["ES2025", "DOM"],
+        "noImplicitAny": true,
+        "strictNullChecks": true
     },
     "exclude": [
         "node_modules",

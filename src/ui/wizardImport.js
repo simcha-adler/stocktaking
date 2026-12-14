@@ -95,7 +95,7 @@ function renderMappingUI(data) {
 
 /**
  * ממתינה לבחירת המשתמש ומחזירה את המיפוי או null במקרה של ביטול
- * @returns {Promise<Object|null>}
+ * @returns {Promise<{ sku: number, name: number, barcode: number, barcode2: number } | null>}
  */
 function waitForUserSelection() {
     return new Promise((resolve) => {
@@ -145,11 +145,15 @@ function mappedCell(row, index) {
     return value == null ? '' : String(value).trim();
 }
 
+/**
+ * @param {string[][]} items
+ * @param {{ sku: number, name: number, barcode: number, barcode2: number }} cols
+ */
 function convertToObject(items, cols) {
     const { sku, name, barcode, barcode2 } = cols;
     /** @type {Array<item>}*/
     const catalog = [];
-    items.forEach(item => {
+    items.forEach((item) => {
         catalog.push({
             sku: mappedCell(item, sku),
             name: mappedCell(item, name),

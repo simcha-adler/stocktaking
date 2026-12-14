@@ -53,8 +53,10 @@ export function getState(key) {
 
 /** @param {Partial<AppState>} patch */
 export function setState(patch) {
-    for (const key of Object.keys(patch)) {
+    const keys = /** @type {(keyof AppState)[]} */ (Object.keys(patch));
+    for (const key of keys) {
         const apply = handlers[key];
-        if (apply) apply(patch[key]);
+        const value = patch[key];
+        if (apply && value !== undefined) apply(value);
     }
 }

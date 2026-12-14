@@ -8,7 +8,8 @@ let log = [];
 export const actionLog = {
     /** @param {import('./undoLog.js').UndoEntry} entry */
     push(entry) {
-        log = pushEntry(log, entry, Settings.get('maxTableSize'));
+        const max = Settings.get('maxTableSize');
+        log = pushEntry(log, entry, typeof max === 'number' ? max : 1);
         return log;
     },
 

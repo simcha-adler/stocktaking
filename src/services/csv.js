@@ -14,15 +14,19 @@ export function readTextFile(file) {
             resolve('');
         }
 
-        reader.onload = (e) => {
-            let text = e.target.result;
+        reader.onload = () => {
+            const text = reader.result;
+            if (typeof text !== 'string') {
+                error();
+                return;
+            }
             // בדיקה פשוטה אם יש תווים לא חוקיים (סימן לקידוד לא נכון)
-            if (text?.includes('\uFFFD')) {
+            if (text.includes('\uFFFD')) {
                 const fallbackReader = new FileReader();
-                fallbackReader.onload = (e2) => {
-                    text = e2.target?.result;
-                    if (text) resolve(text);
-                    else error()
+                fallbackReader.onload = () => {
+                    const fallbackText = fallbackReader.result;
+                    if (typeof fallbackText === 'string' && fallbackText) resolve(fallbackText);
+                    else error();
                 }
                 fallbackReader.onerror = () => error();
                 fallbackReader.readAsText(file, 'windows-1255');
@@ -96,12 +100,13 @@ function _parseToTable(csvText) {
             table.push(row);
         }
         return table;
-    } catch (error) {
+    } catch {
         return [];
     }
 }
 
 /**
+ * @param {item[]} items
  * @returns {string}
 */
 function convertDataToCSV(items) {

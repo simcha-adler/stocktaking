@@ -163,7 +163,7 @@ async function loadFromDB() {
     for (const item of items) await set(item);
 }
 
-/**מאנדקס את הפריט באינדקס הברקודים */
+/** @param {item} item */
 function _addItemToIndex(item) {
     if (item.barcode)
         _addBarcodeToIndex(item.barcode, item)
@@ -177,10 +177,9 @@ function _addItemToIndex(item) {
  * @param {item} item 
  */
 function _addBarcodeToIndex(barcode, item) {
-    if (barcodeIndex.has(barcode)) {
-        const items = barcodeIndex.get(barcode);
-        items.push(item);
-    } else barcodeIndex.set(barcode, [item])
+    const items = barcodeIndex.get(barcode);
+    if (items) items.push(item);
+    else barcodeIndex.set(barcode, [item]);
 }
 
 /** @param {item} item */
@@ -205,6 +204,7 @@ async function _IdsManager(item) {
     if (id) {
         while (catalog.has(id)) {
             const oldItem = catalog.get(id);
+            if (!oldItem) throw new Error('מזהה כפול לא נמצא בקטלוג');
             const res = await Feedback.menu({
                 title: 'מזהה כפול!',
                 message: `קיים כבר פריט עם מזהה ${id}. הפריט הקיים הוא ${oldItem.name || item.barcode}, והפריט החדש הוא ${item.name || item.barcode}`,
@@ -217,7 +217,8 @@ async function _IdsManager(item) {
             if (res === 'auto')
                 id = _createAutoSafeId();
             else if (res === 'custom') {
-                id = await Feedback.prompt({ message: 'הכנס מזהה מוצר: ' })
+                const typed = await Feedback.prompt({ message: 'הכנס מזהה מוצר: ' });
+                id = typed == null ? '' : typed;
                 if (!id) {
                     id = _createAutoSafeId();
                     Feedback.toast.warning('לא התקבל מזהה תקין. המערכת יוצרת מזהה אוטומטי לפריט זה.')
@@ -243,7 +244,7 @@ function _createAutoSafeId() {
 /**
  * מחזיר את רשימת הפריטים עם הברקוד שנשלח כפרמטר (בדרך כלל רשימה עם פריט אחד)
  * @param {string} barcode 
- * @returns {item[]}
+ * @returns {item[] | undefined}
  */
 function getByBarcode(barcode) {
     return barcodeIndex.get(barcode);
@@ -256,6 +257,7 @@ function getByBarcode(barcode) {
  */
 async function set(item, toIndexed = false) {
     if (!await _IdsManager(item)) return; // ויידוא תקינות מזהה ייחודי
+    if (item.sku == null) return;
     catalog.set(item.sku, item); // הכנסה בפועל לקטלוג
     _addItemToIndex(item); // אינדוקס הפריט לפי הברקודים
     if (toIndexed) DBManager.saveItemToCatalog(item); // עדכון באינדקסד לשמירה בעת רענון
