@@ -20,10 +20,6 @@ function init() {
     const saved = localStorage.getItem('inventory_settings');
     if (saved) {
         const parsed = JSON.parse(saved);
-        if ('ratsif' in parsed && !('continuousMode' in parsed)) {
-            parsed.continuousMode = parsed.ratsif;
-            delete parsed.ratsif;
-        }
         settings = { ...defaultSettings, ...parsed };
         apply();
         saveToLocalStorage();

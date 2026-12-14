@@ -26,9 +26,8 @@ function loadListeners() {
     UI.installAppBtn.whenClick(installApp);
     UI.installAppMenuBtn.whenClick(installApp);
 
-    UI.connectBackupBtn.whenClick(async () => {
-        await logger.setupLiveBackup();
-        updateHomeUI();
+    UI.connectBackupBtn.whenClick(() => {
+        logger.setupLiveBackup();
     });
 
     // UI.toggleHelpBtn.whenClick(() => {
@@ -91,7 +90,7 @@ function loadListeners() {
     });
 }
 
-async function updateHomeUI() {
+function updateHomeUI() {
     const isCatalogEmpty = Catalog.isEmpty();
     const catalogStatus = $('catalogStatus');
 
@@ -99,14 +98,6 @@ async function updateHomeUI() {
         catalogStatus.textContent = '⚠️ קטלוג לא טעון - סרוק ברקודים ללא שמות';
     } else {
         catalogStatus.textContent = `✅ קטלוג טעון (${Catalog.length()} מוצרים)`;
-    }
-
-    if (await logger.hasBackup()) {
-        UI.connectBackupBtn.textContent = '✅ גיבוי מחובר';
-        UI.connectBackupBtn.classList.add('hidden');
-    } else {
-        UI.connectBackupBtn.textContent = '☁️ חבר גיבוי חי';
-        UI.connectBackupBtn.classList.remove('hidden');
     }
 
     const startLabel = $('startScanLabel');

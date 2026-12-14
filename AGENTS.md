@@ -64,6 +64,7 @@
 ├── vendor/frame.css
 ├── src/
 │   ├── app.js                ← נקודת כניסה
+│   ├── state.js              ← סטטוס המערכת. setState מעדכן לוגיקה ו-UI
 │   ├── UI.js
 │   ├── styles/app.css
 │   ├── מבנה.txt
@@ -145,9 +146,12 @@ type item = { sku?: string|number, name?: string, barcode?: string, barcode2?: s
 ### קובץ גיבוי חי (CSV על הדיסק) — `core/logger.js`
 - נוצר דרך `showSaveFilePicker`. ה-handle נשמר ב-IndexedDB.
 - כותרת: `תאריך,שעה,פעולה,מקט,כמות,ברקוד,שם_מוצר`
-- כל פעולה מוסיפה שורה. סוגי הפעולות: `ADD_QTY`, `SET_QTY`, `NEW_ITEM`.
-- יומן append-only: **תיעוד חיצוני + שחזור** אחרי אובדן IndexedDB. **לא** משמש לבניית מצב חי בזמן ספירה שוטפת (אין קריאה חוזרת מהקובץ בעלייה רגילה).
-- אם לא חובר קובץ, **שום דבר לא נרשם** ביומן.
+- שורת `BEGIN_COUNT` מיד אחרי הכותרת. בעמודת המק"ט נכתב `countId`, ובעמודת הכמות `startedAt`. בחיבור מחדש, חוסר שורה או מזהה שונה מזה שב-`system` מנתקים את ה-handle בלי למחוק את הקובץ.
+- כל פעולה מוסיפה שורה, בלי רווח אחרי הפסיק. סוגי הפעולות: `ADD_QTY`, `SET_QTY`, `NEW_ITEM`, `UNDO`.
+- תור כתיבה אחד. כישלון נשאר על המסך עד בחירה ב-`Feedback.menu`: נסה שנית, או דלג.
+- מצב הקובץ יושב ב-`state.backup`: `none` (אין קובץ), `pending` (יש handle ואין הרשאה), `live` (כותבים), `failed` (הכתיבה האחרונה נכשלה, או שספירה נרשמה בזמן `pending`). `setState({ backup })` מעדכן את כפתור מסך הבית.
+- יומן append-only: **תיעוד חיצוני + שחזור** אחרי אובדן IndexedDB. **לא** משמש לבניית מצב חי בזמן ספירה שוטפת.
+- `addRow` כותב כשיש חיבור בזיכרון והסטטוס `live` או `failed` (אחרי דילוג על שורה, השורות הבאות ממשיכות). ב-`none` לא נכתב. ב-`pending` לא נכתב, והסטטוס עובר ל-`failed`.
 
 ### אין מושג של "ספירה" (session)
 אין ישות של "ספירה" עם תאריך התחלה וסיום. הכמויות מצטברות על הקטלוג ללא הגבלת זמן. "התחל ספירה חדשה" רק מחליף מסך ולא מאפס דבר. אין דרך לאפס ספירה מתוך הממשק.
@@ -170,7 +174,7 @@ type item = { sku?: string|number, name?: string, barcode?: string, barcode2?: s
 ## 6. מפת מודולים
 
 ### `src/app.js` — אתחול
-בעת `DOMContentLoaded`: `createUI()` → רישום `beforeinstallprompt` → `init()` לכל מודול ב-`Modals` → `DBManager.init()` → `Catalog.loadFromDB()` → `inventory.loadFromDB()` → `Modals.homeScreen.refresh()` → `Settings.init()` → `statistic.init()`.
+בעת `DOMContentLoaded`: `createUI()` → רישום `beforeinstallprompt` → `init()` לכל מודול ב-`Modals` → `DBManager.init()` → `countSession.ensureMeta()` → `logger.syncBackupStatus()` → `Catalog.loadFromDB()` → `inventory.loadFromDB()` → `Modals.homeScreen.refresh()` → `Settings.init()` → `actionLog.loadFromDB()` → `statistic.init()`.
 הרשמת ה-Service Worker מנוטרלת בתנאי `&& false`.
 
 ### `src/UI.js`
@@ -178,14 +182,16 @@ type item = { sku?: string|number, name?: string, barcode?: string, barcode2?: s
 מודולים שומרים לעצמם `const UI = primaryUI.X` בזמן הטעינה.
 חלק מה-id-ים לא קיימים ב-HTML כלשהו, ולכן ההפניה היא `null` (ראו סעיף 9).
 
+`src/state.js` — `getState(key)`, `setState(patch)`. המפתח הראשון: `backup`. ה-setter קורא לפונקציה של המפתח, ושם מתעדכן גם הכפתור במסך הבית.
+
 ### core
 | קובץ | אחריות | API |
 |---|---|---|
 | `actions.js` | תזמור פעולות | `getItem(barcode)`, `getItemByName(name)`, `counterUpdated({item, qty, overwrite})`, `undoLast()`, `createItem(barcode)` |
 | `catalog.js` | קטלוג + אינדקס ברקודים + ייחודיות מזהים | `load(items)` מוסיף וממזג (הכללים ב-`catalogMerge.js`), `loadFromDB()`, `get(sku)`, `getByBarcode(barcode)`, `set(item, toIndexed)` ליצירה בודדת, `searchByName(q)` (לפחות 3 תווים, חיפוש חלקי), `getAll()`, `isEmpty()`, `length()` |
 | `inventory.js` | רשימת הנספרים | `loadFromDB()`, `addItem(item)`, `clear()`, `getAll()`, `length()` |
-| `indexedDB.js` | עטיפת IndexedDB | `init`, `saveItemToCatalog`, `saveItemToCounts`, `saveCatalogItems` (בלי מחיקה), `saveCountAction` / `saveUndo` (טרנזקציה אחת), `saveCatalogBulk` (מוחק וכותב מחדש — שחזור בלבד), `getCatalog`, `getInventory`, `getUndoLog`, `saveHandle`, `getHandle` |
-| `logger.js` | גיבוי חי לקובץ | `setupLiveBackup()`, `reconnectBackup()`, `hasBackup()` (אסינכרוני), `addRow({action, sku, qty, itemName, barcode})` |
+| `indexedDB.js` | עטיפת IndexedDB | `init`, `saveItemToCatalog`, `saveItemToCounts`, `saveCatalogItems` (בלי מחיקה), `saveCountAction` / `saveUndo` (טרנזקציה אחת), `saveCatalogBulk` (מוחק וכותב מחדש — שחזור בלבד), `getCatalog`, `getInventory`, `getUndoLog`, `saveHandle`, `getHandle`, `forgetHandle` |
+| `logger.js` | גיבוי חי לקובץ | `setupLiveBackup()`, `reconnectBackup()`, `syncBackupStatus()`, `detach()`, `addRow({action, sku, qty, itemName, barcode})` |
 | `settings.js` | הגדרות | `init`, `get`, `set`, `open` (פותח `Feedback.form`), `reloadDefault`, `fill` |
 | `statistics.js` | מונים בדשבורד | `init`, `whenCount(delta)`, `catalogUpdated()` |
 | `actionLog.js` | יומן הפעולות האחרונות | `push(entry)`, `replace(log)`, `get()`, `loadFromDB()` |
@@ -206,7 +212,7 @@ type item = { sku?: string|number, name?: string, barcode?: string, barcode2?: s
 | קובץ | אחריות |
 |---|---|
 | `modalsManager.js` | אוסף מודולי ה-ui ב-`Modals`: `import`, `duplicate`, `homeScreen`, `counterScreen` |
-| `home.js` | מסך הבית: מעבר לספירה, חיבור גיבוי, טעינת CSV, ייצוא (בחירה ב-`Feedback.menu`), תפריט המבורגר, הגדרות. `refresh` מעדכן את סטטוס הקטלוג והגיבוי |
+| `home.js` | מסך הבית: מעבר לספירה, חיבור גיבוי, טעינת CSV, ייצוא (בחירה ב-`Feedback.menu`), תפריט המבורגר, הגדרות. `refresh` מעדכן את סטטוס הקטלוג ואת תווית הכפתור הראשי. כפתור הגיבוי מתעדכן מ-`state.js` |
 | `counter.js` | מסך הספירה: מאזינים לשדות, `addInventory(overwrite)`, `renderTable()`. מחזיק את ה-sku הנבחר במשתנה מודול `sku` |
 | `wizardImport.js` | אשף ייבוא הקטלוג: קריאה → עיבוד → תצוגה מקדימה של 3 שורות → בחירת עמודות → `convertToObject` → `Catalog.load` |
 | `duplicateBarcode.js` | בחירה בין כמה מוצרים שחולקים ברקוד. **שבור** (ראו סעיף 9) |
@@ -234,7 +240,7 @@ DOM → UI → init לכל מודול ui → IndexedDB → טעינת הקטלו
 4. `renderTable(sku)` מציג את הפריטים האחרונים, והפריט הנוכחי מודגש.
 
 ### מצב תיקוף רציף (`continuousMode`)
-אם `Settings.get('continuousMode') === true`, סריקת ברקוד מוסיפה 1 מיד, בלי לעבור דרך שדה הכמות (`add1ToInventory`). מפתח ההגדרה ב-`localStorage`: `continuousMode` (בטעינה מומר מ-`ratsif` הישן). שמירת הגדרות מהממשק — ראו סעיף 9.
+אם `Settings.get('continuousMode') === true`, סריקת ברקוד מוסיפה 1 מיד, בלי לעבור דרך שדה הכמות (`add1ToInventory`). מפתח ההגדרה ב-`localStorage`: `continuousMode`. שמירת הגדרות מהממשק — ראו סעיף 9.
 
 ### עדכון ידני (דריסה)
 כפתור "עדכון ידני" → `addInventory(true)` → אישור "דרוס" → `counterUpdated({overwrite:true})` → `item.qty = qty` → לוג `SET_QTY`.
@@ -246,8 +252,8 @@ Enter בשדה השם → `Catalog.searchByName` (מינימום 3 תווים) �
 כפתור ייצוא → `Feedback.menu` (csv / excel) → `inventory.getAll()` (**רק מה שנספר**) → CSV (`מקט,ברקוד,ברקוד 2,שם מוצר,כמות`) או XLSX.
 
 ### גיבוי חי
-"חבר גיבוי חי" → `logger.setupLiveBackup` → אם יש handle שמור: `reconnectBackup` (בקשת הרשאה). אחרת: `showSaveFilePicker`, כתיבת כותרת ושמירת ה-handle. בכל כניסה למסך ספירה נקרא `reconnectBackup`.
-כל `addRow` פותח `createWritable({keepExistingData:true})`, מדלג לסוף הקובץ, כותב שורה וסוגר. הכתיבות אינן מסודרות בתור.
+"חבר גיבוי חי" → `logger.setupLiveBackup`. אם הסטטוס `live` אין עבודה. אם יש handle שמור: `reconnectBackup` מבקש הרשאה, קורא `BEGIN_COUNT`, ומחבר רק אם המזהה תואם ל-`countId` הנוכחי. אחרת: `showSaveFilePicker`, כתיבת כותרת ו-`BEGIN_COUNT` בבת אחת, ושמירת ה-handle. בכל כניסה למסך ספירה נקרא `reconnectBackup`. בעלייה `syncBackupStatus` בודק הרשאה בלי לבקש אותה.
+`addRow` נכנס לתור. הכתיבה הבאה מתחילה רק אחרי שהקודמת נסגרה, כולל דיאלוג הכישלון. כל כתיבה עדיין מעתיקה את הקובץ ל-swap.
 
 ### שחזור (לא מחובר לממשק)
 `restoreFromBackup(file)`: קריאת יומן → `inventory.clear()` → הרצה כרונולוגית של NEW_ITEM / ADD_QTY / SET_QTY → `saveCatalogBulk` → `saveItemToCounts` לכל נספר.
@@ -276,14 +282,14 @@ Enter בשדה השם → `Catalog.searchByName` (מינימום 3 תווים) �
 8. **ייבוא קטלוג כשכבר קיים קטלוג:** תוקן בנתיב הייבוא. נכתבים רק פריטים חדשים או מעודכנים, `counts` לא נמחק, וכפילות נשאלת בדיאלוג אחד. `saveCatalogBulk` נשאר רק בשחזור. `inventory.addItem` מתעלם ממוצר חסר שנשאר ב-`counts` מנתונים ישנים.
 9. **אשף הייבוא ב-`index.html`:** המודאל מוצג באמצעות `remove('hidden')`, אבל ב-`style.css` הוא מופיע רק עם `.active`. גם המאזינים הקבועים ב-`loadListeners` משתמשים ב-`active`. שני HTML-ים, שתי מוסכמות.
 10. **הגדרות לא נשמרות:** `Settings.open` קורא `res[key].name`, אבל `Feedback.form` מחזיר `{key: value}`. בפועל אף הגדרה לא משתנה, ולכן גם מצב התיקוף הרציף לא ניתן להפעלה. מודאל ההגדרות הסטטי ב-HTML כבר לא בשימוש. `warnOnDoubleScan` לא משמש בשום מקום.
-11. **`home.refresh`:** `if (logger.hasBackup())` בודק Promise, שתמיד truthy. כפתור "חבר גיבוי" מוסתר תמיד.
+11. **כפתור הגיבוי.** תוקן: הוא משקף את `state.backup` (`none` / `pending` / `live` / `failed`) ונשאר על המסך.
 12. **Enter בשדה ברקוד בלי Enter / לחיצה על "הוסף" אחרי הקלדת ברקוד:** הפריט לא מאותר, והפוקוס חוזר לשדה הברקוד.
 13. **חיפוש בשם עם 0 תוצאות** מחזיר `undefined` בשקט, בלי הודעה.
 14. **כמות 0 בדריסה** מבקשת אישור "כמות שלילית", למרות ש-0 היא כמות לגיטימית.
 15. **אחוז התקדמות** מציג `NaN%` כשהקטלוג ריק (חילוק ב-0).
-16. **יומן הגיבוי לא ניתן לשחזור תקין:** `addRow` כותב `, "sku"` (רווח לפני המירכאה). ב-parser ה-`replace` של המירכאות רץ לפני ה-`trim`, ולכן ה-sku המשוחזר הוא `"123` ולא תואם לקטלוג. בנוסף `restore` לא מאפס את `qty` שעל פריטי הקטלוג לפני הרצת היומן (הכמויות מוכפלות), לא ממתין ל-`Catalog.set` האסינכרוני, ומתעלם מ-`barcode2`.
-17. **כתיבה לקובץ הגיבוי:** אין תור. סריקות מהירות פותחות כמה `createWritable` במקביל על אותו קובץ, מה שעלול לגרום לשגיאות או לאובדן שורות. כל כתיבה מעתיקה את כל הקובץ לקובץ swap, ולכן היא מאטה ככל שהקובץ גדל.
-18. **`reconnectBackup`:** הבדיקה `window.fileHandle` חסרת משמעות (כפי שמציינת ההערה בקוד).
+16. **שחזור מיומן הגיבוי.** פורמט השורה נכתב בלי רווח לפני המירכאות, וה-parser עושה `trim` לפני הסרתן. `restore` עצמו עדיין לא מאפס את `qty` לפני הרצת היומן, לא ממתין ל-`Catalog.set`, ומתעלם מ-`barcode2` ומ-`UNDO`.
+17. **כתיבה לקובץ הגיבוי.** התור תוקן. כל כתיבה עדיין מעתיקה את כל הקובץ לקובץ swap, ולכן היא מאטה ככל שהקובץ גדל.
+18. **`reconnectBackup`.** תוקן: החיבור משתמש ב-handle שבמודול וב-IndexedDB.
 19. **XSS / שבירת תצוגה:** `renderTable` ותצוגת האשף מכניסים שמות מוצרים ותוכן CSV דרך `innerHTML`.
 20. **טבלת האחרונים** נשמרת ב-`undo` ונטענת ברענון. ביטול: כפתור "בטל פעולה אחרונה", או Ctrl+Z כשהפוקוס לא בשדה קלט.
 21. **AudioContext** נוצר בטעינת המודול ולא מבוצע לו `resume()` אחרי מגע משתמש. בחלק מהדפדפנים הצלילים הראשונים לא יישמעו.
@@ -323,6 +329,7 @@ Enter בשדה השם → `Catalog.searchByName` (מינימום 3 תווים) �
 | איך מוצר נכנס לקטלוג / ייחודיות sku | `src/core/catalog.js` (`set`, `_IdsManager`) |
 | מה נשמר ברענון | `src/core/indexedDB.js` |
 | גיבוי לקובץ | `src/core/logger.js` |
+| סטטוס גיבוי ושאר מצבי המערכת | `src/state.js` |
 | ייבוא CSV | `src/ui/wizardImport.js` + `src/services/csv.js` |
 | הגדרות | `src/core/settings.js` (`defaultSettings`, `designSettings`, מפתח `continuousMode`) |
 | אחרונים בטבלה וביטול | `src/core/actionLog.js`, `src/core/undoLog.js`, `src/ui/counter.js` |

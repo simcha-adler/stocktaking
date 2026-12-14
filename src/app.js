@@ -12,6 +12,7 @@ import { Settings } from './core/settings.js';
 import { statistic } from './core/statistics.js';
 import { actionLog } from './core/actionLog.js';
 import { countSession } from './core/countSession.js';
+import { logger } from './core/logger.js';
 
 // בדיקה האם הדפדפן תומך ב-Service Workers
 if ('serviceWorker' in navigator && false) {
@@ -43,6 +44,7 @@ document.when('DOMContentLoaded', async () => {
     // קריאה ראשונית בהפעלת האפליקציה:
     await DBManager.init();
     await countSession.ensureMeta();
+    await logger.syncBackupStatus();
     await Catalog.loadFromDB();
     await inventory.loadFromDB();
     Modals.homeScreen.refresh();

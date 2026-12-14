@@ -87,9 +87,11 @@ function _parseToTable(csvText) {
             const columns = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
             const row = [];
 
-            for (const col of columns)
-                // ניקוי מירכאות ורווחים מיותרים מהנתונים, והכנסה למערך השורה
-                row.push(col.replace(/^"|"$/g, '').trim());
+            for (const col of columns) {
+                // קודם רווחים, אחר כך מירכאות. אחרת ` "123"` נשאר `"123`.
+                const cell = col.trim().replace(/^"|"$/g, '').replace(/""/g, '"');
+                row.push(cell);
+            }
 
             table.push(row);
         }

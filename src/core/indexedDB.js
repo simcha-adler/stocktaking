@@ -198,6 +198,12 @@ export const DBManager = {
         });
     },
 
+    forgetHandle() {
+        return writeTx(['system'], (tx) => {
+            tx.objectStore('system').delete('backup_file_handle');
+        });
+    },
+
     /**@returns {Promise<FileSystemHandle | null>} */
     getHandle: function () {
         return new Promise((resolve) => {
