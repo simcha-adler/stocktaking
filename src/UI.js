@@ -31,6 +31,8 @@ export function createUI() {
             closeHamburgerBtn: $('closeHamburgerBtn'),
             reloadCatalogBtn: $('reloadCatalogBtn'),
             changeBackupBtn: $('changeBackupBtn'),
+            startNewCountBtn: $('startNewCountBtn'),
+            closeCountBtn: $('closeCountBtn'),
             hamburgerMenu: $('hamburgerMenu')
         },
 
@@ -40,12 +42,14 @@ export function createUI() {
 
         COUNTER: {
             endScanBtn: $('endScanBtn'),
+            closeCountBtn: $('closeCountScreenBtn'),
             barcodeInput: $('barcodeInput'),
             nameInput: $('nameInput'),
             qtyInput: $('qtyInput'),
             addBtn: $('addBtn'),
             saveToFile: $('saveToFile'),
             openEditBtn: $('openEditBtn'), // דריסת מלאי
+            undoBtn: $('undoBtn'),
             inventoryBody: $('inventoryBody'),
         },
 

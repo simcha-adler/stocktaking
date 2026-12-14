@@ -18,17 +18,21 @@ type UI = {
         closeHamburgerBtn: HTMLButtonElement
         reloadCatalogBtn: HTMLButtonElement
         changeBackupBtn: HTMLButtonElement
+        startNewCountBtn: HTMLButtonElement
+        closeCountBtn: HTMLButtonElement
         hamburgerMenu: HTMLDivElement
     }
 
     COUNTER: {
         endScanBtn: HTMLButtonElement
+        closeCountBtn: HTMLButtonElement
         barcodeInput: HTMLInputElement
         nameInput: HTMLInputElement
         qtyInput: HTMLInputElement
         addBtn: HTMLButtonElement
         saveToFile: HTMLButtonElement
         openEditBtn: HTMLButtonElement
+        undoBtn: HTMLButtonElement
         inventoryBody: HTMLDivElement
     }
 

@@ -4,24 +4,23 @@ import { UI as primaryUI } from "../UI.js";
 import { installApp } from "../services/install.js";
 import { Modals } from "./modalsManager.js";
 import { logger } from "../core/logger.js";
-import { renderTable } from "./counter.js";
 import { Settings } from "../core/settings.js";
 import { Feedback } from '@simcha-adler/feedback-ui';
 import { exportToExcel } from "../services/excel.js";
 import { inventory } from "../core/inventory.js";
 import { csv } from "../services/csv.js";
-const Screen = primaryUI.homeScreen;
+import { closeAndReset, openCountScreen, startNewCount } from "./sessionActions.js";
+import { countSession } from "../core/countSession.js";
 const UI = primaryUI.HOME;
 
 
 function loadListeners() {
     // --- ניווט בין מסכים ---
     UI.startScanBtn.whenClick(async () => {
-        primaryUI.scanScreen.addClass('active');
-        Screen.removeClass('active');
-        await logger.reconnectBackup();
-        primaryUI.COUNTER.barcodeInput.focus(); // מומלץ למקד מיד את סמן הסריקה
-        renderTable();
+        if (countSession.hasCountData())
+            await openCountScreen();
+        else
+            await startNewCount();
     });
 
     UI.installAppBtn.whenClick(installApp);
@@ -82,6 +81,14 @@ function loadListeners() {
     UI.settingsBtn.whenClick(() => {
         Settings.open(); // פונקציה מה-settings.js שלך
     });
+
+    UI.startNewCountBtn.whenClick(() => {
+        startNewCount();
+    });
+
+    UI.closeCountBtn.whenClick(() => {
+        closeAndReset();
+    });
 }
 
 async function updateHomeUI() {
@@ -95,9 +102,16 @@ async function updateHomeUI() {
     }
 
     if (await logger.hasBackup()) {
-        UI.connectBackupBtn.innerHTML = '<span class="card-icon">✅</span><span class="card-title">גיבוי מחובר</span>';
+        UI.connectBackupBtn.textContent = '✅ גיבוי מחובר';
         UI.connectBackupBtn.classList.add('hidden');
+    } else {
+        UI.connectBackupBtn.textContent = '☁️ חבר גיבוי חי';
+        UI.connectBackupBtn.classList.remove('hidden');
     }
+
+    const startLabel = $('startScanLabel');
+    if (startLabel)
+        startLabel.textContent = countSession.hasCountData() ? 'התחל ספירה' : 'ספירה חדשה';
 }
 
 

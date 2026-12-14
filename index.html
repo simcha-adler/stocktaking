@@ -22,6 +22,8 @@
                 </div>
                 <div class="menu-content">
                     <button id="exportBtn" class="menu-item">📥 ייצוא נתונים</button>
+                    <button id="startNewCountBtn" class="menu-item warning">התחל ספירה חדשה</button>
+                    <button id="closeCountBtn" class="menu-item warning">סגירת ספירה ואיפוס</button>
                     <button id="installAppMenuBtn" class="menu-item" style="display: none;">⬇️ התקן תוכנה למחשב</button>
                     <hr />
                     <button id="reloadCatalogBtn" class="menu-item warning">🔄 טען קטלוג מחדש</button>
@@ -63,7 +65,7 @@
                 <button id="startScanBtn" class="btn-main-action">
                     <div class="pulse-ring"></div>
                     <span style="font-size: 3rem;">🚀</span>
-                    <span>התחל ספירה</span>
+                    <span id="startScanLabel">התחל ספירה</span>
                 </button>
             </div>
         </div>
@@ -74,7 +76,10 @@
             <div class="flex col stretch">
                 <div class="flex between">
                     <h2 style="margin: 0; color: var(--ui-primary);">מצב ספירה פעיל</h2>
-                    <button id="endScanBtn" class="btn outline">⬅️ סיימתי להיום</button>
+                    <div class="flex">
+                        <button id="closeCountScreenBtn" class="btn outline">סגירת ספירה ואיפוס</button>
+                        <button id="endScanBtn" class="btn outline">⬅️ סיימתי להיום</button>
+                    </div>
                 </div>
 
                 <div class="card flex evenly">
@@ -107,6 +112,7 @@
                             style="flex: 1; border-color: var(--ui-warning); color: var(--ui-warning);">
                             ✏️ עדכון ידני
                         </button>
+                        <button id="undoBtn" class="btn outline" style="flex: 1;">בטל פעולה אחרונה</button>
                     </div>
                 </div>
 

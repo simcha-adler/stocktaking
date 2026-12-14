@@ -6,8 +6,10 @@ import { Modals } from "../ui/modalsManager.js";
 import { Catalog } from "./catalog.js";
 import { DBManager } from "./indexedDB.js";
 import { inventory } from "./inventory.js";
-import { lasters } from "./lasters.js";
+import { actionLog } from "./actionLog.js";
 import { statistic } from "./statistics.js";
+import { applyQty } from "./countMath.js";
+import { planUndo, undoEffect } from "./undoLog.js";
 
 
 async function counterUpdated({ item, qty = 1, overwrite = false }) {
@@ -16,24 +18,88 @@ async function counterUpdated({ item, qty = 1, overwrite = false }) {
         return await Feedback.alert({ message: 'מוצר לא מזוהה. ספירת המוצר בוטלה.' });
     }
 
-    const oldQty = item.qty || 0;
-    // ביצוע שינוי המלאי בהתאם לפרמטרים ועדכון בלוג
-    if (overwrite) {
-        item.qty = qty;
-        logger.addRow({ action: "SET_QTY", sku: item.sku, qty });
-    }
-    else {
-        item.qty = oldQty + qty;
-        logger.addRow({ action: 'ADD_QTY', sku: item.sku, qty })
+    const beforeLog = actionLog.get();
+    const wasCounted = inventory.has(item.sku);
+    const change = applyQty(item.qty, qty, overwrite);
+    item.qty = change.newQty;
+    const entry = {
+        sku: item.sku,
+        type: change.type,
+        delta: change.delta,
+        prevQty: change.prevQty,
+        newQty: change.newQty,
+        wasCounted,
+        ts: Date.now()
+    };
+    actionLog.push(entry);
+    inventory.addItem(item);
+
+    try {
+        await DBManager.saveCountAction({ item, log: actionLog.get() });
+    } catch (err) {
+        item.qty = change.prevQty;
+        actionLog.replace(beforeLog);
+        if (!wasCounted) inventory.remove(item.sku);
+        Sounder.error();
+        await Feedback.alert({ message: `שגיאה בשמירת הספירה: ${err} \n הפעולה בוטלה ולא תישמר אחרי רענון.` });
+        return null;
     }
 
-    // שמירת הפריט כנספר, גיבוי לאינדקסד, רענון סטטיסטיקה, וצליל אישור
-    inventory.addItem(item);
-    DBManager.saveItemToCatalog(item);
-    DBManager.saveItemToCounts(item);
-    lasters.push(item.sku);
-    statistic.whenCount(overwrite ? qty - oldQty : qty);
+    logger.addRow({ action: overwrite ? 'SET_QTY' : 'ADD_QTY', sku: item.sku, qty, barcode: item.barcode, itemName: item.name });
+    statistic.whenCount(change.delta);
     Sounder.success();
+    return entry;
+}
+
+/** ביטול הפעולה האחרונה שעדיין תואמת לכמות על המוצר. */
+async function undoLast() {
+    const beforeLog = actionLog.get();
+    const plan = planUndo(beforeLog, (sku) => Catalog.get(sku));
+
+    if (!plan.applied) {
+        if (plan.skipped.length) {
+            actionLog.replace(plan.log);
+            try {
+                await DBManager.saveUndoLog(plan.log);
+            } catch (err) {
+                actionLog.replace(beforeLog);
+                Sounder.error();
+                await Feedback.alert({ message: `שגיאה בעדכון יומן הביטול: ${err}` });
+                return { applied: false };
+            }
+        }
+        Feedback.toast.info('אין מה לבטל');
+        Sounder.warning();
+        return { applied: false };
+    }
+
+    const entry = plan.applied;
+    const item = Catalog.get(entry.sku);
+    const effect = undoEffect(entry);
+    item.qty = effect.qty;
+    if (effect.removeFromCounted) inventory.remove(entry.sku);
+    actionLog.replace(plan.log);
+
+    try {
+        await DBManager.saveUndo({
+            item,
+            removeSku: effect.removeFromCounted ? entry.sku : null,
+            log: plan.log
+        });
+    } catch (err) {
+        item.qty = entry.newQty;
+        if (effect.removeFromCounted) inventory.addItem(item);
+        actionLog.replace(beforeLog);
+        Sounder.error();
+        await Feedback.alert({ message: `שגיאה בשמירת הביטול: ${err} \n הפעולה נשארה כמו שהייתה.` });
+        return { applied: false };
+    }
+
+    logger.addRow({ action: 'UNDO', sku: entry.sku, qty: effect.qty, barcode: item.barcode, itemName: item.name });
+    statistic.whenCount(-entry.delta);
+    Sounder.success();
+    Feedback.toast.success('הפעולה האחרונה בוטלה');
+    return { applied: true };
 }
 
 /**
@@ -119,5 +185,6 @@ export const actions = {
     getItem,
     getItemByName,
     counterUpdated,
+    undoLast,
     createItem
 }

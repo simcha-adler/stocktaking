@@ -5,13 +5,13 @@ import { Feedback } from '@simcha-adler/feedback-ui';
 const defaultSettings = {
     warnOnDoubleScan: false,
     maxTableSize: 5,
-    ratsif: false
+    continuousMode: false
 };
 
 const designSettings = {
     warnOnDoubleScan: { label: 'התראה בתיקוף כפול', type: 'checkbox' },
     maxTableSize: { label: 'הצג מספר פעולות אחרונות', type: 'number', min: 1 },
-    ratsif: { label: 'מצב תיקוף רציף', type: 'checkbox' }
+    continuousMode: { label: 'מצב תיקוף רציף', type: 'checkbox' }
 }
 
 let settings = {};
@@ -19,7 +19,12 @@ let settings = {};
 function init() {
     const saved = localStorage.getItem('inventory_settings');
     if (saved) {
-        settings = { ...defaultSettings, ...JSON.parse(saved) };
+        const parsed = JSON.parse(saved);
+        if ('ratsif' in parsed && !('continuousMode' in parsed)) {
+            parsed.continuousMode = parsed.ratsif;
+            delete parsed.ratsif;
+        }
+        settings = { ...defaultSettings, ...parsed };
         apply();
         saveToLocalStorage();
     } else {

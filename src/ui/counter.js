@@ -3,9 +3,11 @@ import { Settings } from "../core/settings.js";
 import { actions } from "../core/actions.js";
 import { UI as primaryUI } from "../UI.js";
 import { Catalog } from "../core/catalog.js";
-import { lasters } from "../core/lasters.js";
+import { actionLog } from "../core/actionLog.js";
 import { Feedback } from '@simcha-adler/feedback-ui';
 import { Sounder } from "../services/sounds.js";
+import { closeAndReset } from "./sessionActions.js";
+import { Modals } from "./modalsManager.js";
 const Modal = primaryUI.scanScreen;
 const UI = primaryUI.COUNTER;
 
@@ -19,6 +21,7 @@ function loadListeners() {
     UI.endScanBtn.whenClick(() => {
         Modal.removeClass('active');
         primaryUI.homeScreen.addClass('active');
+        Modals.homeScreen.refresh();
     });
 
 
@@ -32,7 +35,7 @@ function loadListeners() {
             const item = await actions.getItem(barcode);
             if (!item) return;
 
-            if (Settings.get('ratsif') === true) {
+            if (Settings.get('continuousMode') === true) {
                 add1ToInventory(item);
                 itemUpdated(item, false)
             } else {
@@ -65,12 +68,35 @@ function loadListeners() {
     UI.addBtn.whenClick(() => {
         addInventory();
     });
+
+    UI.undoBtn.whenClick(() => {
+        undoLast();
+    });
+
+    UI.closeCountBtn.whenClick(() => {
+        closeAndReset();
+    });
+
+    document.when('keydown', (e) => {
+        if (!(e.ctrlKey || e.metaKey) || String(e.key).toLowerCase() !== 'z') return;
+        if (!Modal.classList.contains('active')) return;
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        e.preventDefault();
+        undoLast();
+    });
 }
 
 async function add1ToInventory(item) {
-    // במצב תיקוף - מוסיפים 1 מיד
-    await actions.counterUpdated({ item });
-    renderTable(item.sku);
+    const entry = await actions.counterUpdated({ item });
+    if (!entry) return;
+    renderTable(entry.ts);
+    resetMainInputs();
+}
+
+async function undoLast() {
+    await actions.undoLast();
+    renderTable();
     resetMainInputs();
 }
 
@@ -105,9 +131,14 @@ async function addInventory(overwrite = false) {
     })) return cancelCounting();
 
     // הוספה לקיים או יצירה מחדש
-    await actions.counterUpdated({ item, qty, overwrite });
+    const entry = await actions.counterUpdated({ item, qty, overwrite });
+    if (!entry) return resetMainInputs();
 
-    renderTable(item.sku);
+    renderTable(entry.ts);
+    resetMainInputs();
+}
+
+export function resetCountingForm() {
     resetMainInputs();
 }
 
@@ -136,14 +167,26 @@ function cancelCounting() {
     resetMainInputs();
 }
 
-export function renderTable(highlightSku = null) {
-    UI.inventoryBody.innerHTML = '';
-    for (const sku of lasters.get()) {
-        const item = Catalog.get(sku);
+/** @param {number | null} highlightTs חותמת הזמן של הפעולה להדגשה */
+export function renderTable(highlightTs = null) {
+    UI.inventoryBody.replaceChildren();
+    for (const entry of actionLog.get()) {
+        const item = Catalog.get(entry.sku);
         const row = document.createElement('tr');
-        if (item.sku === highlightSku) row.classList.add('highlight-row');
+        if (entry.ts === highlightTs) row.classList.add('highlight-row');
 
-        row.innerHTML = `<td><strong>${item.barcode}</strong></td><td>${item.name || 'ללא שם'}</td><td>${item.qty}</td>`;
+        const barcodeCell = document.createElement('td');
+        const barcode = document.createElement('strong');
+        barcode.textContent = item?.barcode || '';
+        barcodeCell.appendChild(barcode);
+
+        const nameCell = document.createElement('td');
+        nameCell.textContent = item?.name || 'ללא שם';
+
+        const qtyCell = document.createElement('td');
+        qtyCell.textContent = String(entry.newQty);
+
+        row.append(barcodeCell, nameCell, qtyCell);
         UI.inventoryBody.insertBefore(row, UI.inventoryBody.firstChild);
     }
 }

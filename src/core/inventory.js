@@ -19,8 +19,19 @@ class InventoryManager {
     * @param {item} item
     */
     addItem(item) {
+        if (!item?.sku) return;
         if (!this.#inventory.has(item.sku))
             this.#inventory.set(item.sku, item)
+    }
+
+    /** @param {string | number} sku */
+    has(sku) {
+        return this.#inventory.has(sku);
+    }
+
+    /** @param {string | number} sku */
+    remove(sku) {
+        this.#inventory.delete(sku);
     }
 
     clear() { this.#inventory.clear(); }

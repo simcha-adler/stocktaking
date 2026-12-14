@@ -14,16 +14,17 @@ let total = 0;
 function init() {
     catalogSize = Catalog.length();
     counts = inventory.length();
-    const Inventory = inventory.getAll();
-    for (const item of Inventory)
-        total += item.qty;
+    total = 0;
+    for (const item of inventory.getAll())
+        total += item.qty || 0;
     refresh();
 }
 
 function refresh() {
     UI.statItems.textContent = String(counts);
     UI.statTotal.textContent = String(total);
-    UI.statProgress.textContent = `${Math.round((counts / catalogSize) * 100)}%`
+    const progress = catalogSize ? Math.round((counts / catalogSize) * 100) : 0;
+    UI.statProgress.textContent = `${progress}%`;
 }
 
 /**@param {number} def  */

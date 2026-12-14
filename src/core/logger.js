@@ -110,7 +110,7 @@ async function writeToFile(content, append = true) {
 
 /**
  * @typedef {object} dataToLogger
- * @property {'ADD_QTY' | 'SET_QTY' | 'NEW_ITEM'} action
+ * @property {'ADD_QTY' | 'SET_QTY' | 'NEW_ITEM' | 'UNDO'} action
  * @property {string | number} sku
  * @property {number} [qty]
  * @property {string} [itemName]
@@ -137,9 +137,15 @@ async function addRow(data) {
 /**
 * הממשק החיצוני של המודול 
 */
+/** שוכח את הקובץ בזיכרון. המחיקה של ה-handle נעשית עם איפוס הספירה. */
+function detach() {
+    fileHandle = null;
+}
+
 export const logger = {
     setupLiveBackup,
     reconnectBackup,
+    detach,
     hasBackup: async () => (await DBManager.getHandle()) !== null,
     addRow
 }

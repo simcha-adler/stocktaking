@@ -1,9 +1,28 @@
 import { Feedback } from '@simcha-adler/feedback-ui';
 
 const DB_NAME = "InventoryAppDB";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 /**@type {IDBDatabase} */
 let db;
+
+/**
+ * @param {string[]} stores
+ * @param {(tx: IDBTransaction) => void} work
+ * @returns {Promise<void>}
+ */
+function writeTx(stores, work) {
+    return new Promise((resolve, reject) => {
+        try {
+            const tx = db.transaction(stores, 'readwrite');
+            work(tx);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+            tx.onabort = () => reject(tx.error || new Error('transaction aborted'));
+        } catch (err) {
+            reject(err);
+        }
+    });
+}
 
 export const DBManager = {
     init: function () {
@@ -25,6 +44,10 @@ export const DBManager = {
 
                 if (!db.objectStoreNames.contains('system')) {
                     db.createObjectStore('system');
+                }
+
+                if (!db.objectStoreNames.contains('undo')) {
+                    db.createObjectStore('undo');
                 }
             };
 
@@ -76,19 +99,72 @@ export const DBManager = {
     },
 
     /**
-     * שמירת קטלוג שלם בבת אחת (יעיל יותר לקבצים גדולים)
+     * מחיקה וכתיבה מחדש. בשימוש שחזור בלבד.
+     * ייבוא קטלוג לא עובר כאן, כדי לא למחוק כמויות שנספרו.
      * @param {item[]} catalog
-     * @returns {Promise<void>}
      */
     saveCatalogBulk: function (catalog) {
         return new Promise((resolve) => {
             const tx = db.transaction(['catalog'], 'readwrite');
             const store = tx.objectStore('catalog');
-            store.clear(); // מחיקת הקטלוג הישן
+            store.clear();
             for (const item of catalog) {
                 store.put(item);
             }
             tx.oncomplete = () => resolve();
+        });
+    },
+
+    /**
+     * כתיבה בלי מחיקה. רק הפריטים שנמסרו.
+     * @param {item[]} items
+     */
+    saveCatalogItems(items) {
+        if (!items.length) return Promise.resolve();
+        return writeTx(['catalog'], (tx) => {
+            const store = tx.objectStore('catalog');
+            for (const item of items) store.put(item);
+        });
+    },
+
+    /**
+     * ספירה: המוצר, סימון הנספר, ויומן הביטול בטרנזקציה אחת.
+     * @param {{ item: item, log: import('./undoLog.js').UndoEntry[] }} data
+     */
+    saveCountAction({ item, log }) {
+        return writeTx(['catalog', 'counts', 'undo'], (tx) => {
+            tx.objectStore('catalog').put(item);
+            tx.objectStore('counts').put(null, item.sku);
+            tx.objectStore('undo').put(log, 'entries');
+        });
+    },
+
+    /**
+     * אחרי ביטול. removeSku מוציא את המוצר מרשימת הנספרים.
+     * @param {{ item: item, removeSku: string | number | null, log: import('./undoLog.js').UndoEntry[] }} data
+     */
+    saveUndo({ item, removeSku, log }) {
+        return writeTx(['catalog', 'counts', 'undo'], (tx) => {
+            tx.objectStore('catalog').put(item);
+            if (removeSku != null) tx.objectStore('counts').delete(removeSku);
+            tx.objectStore('undo').put(log, 'entries');
+        });
+    },
+
+    /** @param {import('./undoLog.js').UndoEntry[]} log */
+    saveUndoLog(log) {
+        return writeTx(['undo'], (tx) => {
+            tx.objectStore('undo').put(log, 'entries');
+        });
+    },
+
+    /** @returns {Promise<import('./undoLog.js').UndoEntry[]>} */
+    getUndoLog() {
+        return new Promise((resolve) => {
+            const tx = db.transaction(['undo'], 'readonly');
+            const request = tx.objectStore('undo').get('entries');
+            request.onsuccess = () => resolve(request.result || []);
+            request.onerror = () => resolve([]);
         });
     },
 
@@ -129,6 +205,55 @@ export const DBManager = {
             const request = tx.objectStore('system').get('backup_file_handle');
             request.onsuccess = () => resolve(request.result);
             request.onerror = () => resolve(null);
+        });
+    },
+
+    /** @param {string} key */
+    getSystem(key) {
+        return new Promise((resolve) => {
+            const tx = db.transaction(['system'], 'readonly');
+            const request = tx.objectStore('system').get(key);
+            request.onsuccess = () => resolve(request.result ?? null);
+            request.onerror = () => resolve(null);
+        });
+    },
+
+    /**
+     * @param {string} key
+     * @param {unknown} value
+     */
+    putSystem(key, value) {
+        return writeTx(['system'], (tx) => {
+            tx.objectStore('system').put(value, key);
+        });
+    },
+
+    /** @param {string} countId @param {number} startedAt */
+    saveCountMeta(countId, startedAt) {
+        return writeTx(['system'], (tx) => {
+            const system = tx.objectStore('system');
+            system.put(countId, 'countId');
+            system.put(startedAt, 'startedAt');
+        });
+    },
+
+    /**
+     * מחיקת הספירה בטרנזקציה אחת, כולל ניתוק ה-handle של הגיבוי.
+     * הקובץ עצמו לא נמחק.
+     * @param {{ items: item[], clearCatalog: boolean, countId: string, startedAt: number }} data
+     */
+    commitSessionReset(data) {
+        return writeTx(['catalog', 'counts', 'undo', 'system'], (tx) => {
+            const catalogStore = tx.objectStore('catalog');
+            catalogStore.clear();
+            if (!data.clearCatalog)
+                for (const item of data.items) catalogStore.put(item);
+            tx.objectStore('counts').clear();
+            tx.objectStore('undo').put([], 'entries');
+            const system = tx.objectStore('system');
+            system.put(data.countId, 'countId');
+            system.put(data.startedAt, 'startedAt');
+            system.delete('backup_file_handle');
         });
     }
 

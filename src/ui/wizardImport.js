@@ -22,6 +22,7 @@ import { Catalog } from "../core/catalog.js";
 import { UI as primaryUI } from "../UI.js";
 import { Modals } from "./modalsManager.js";
 import { Feedback } from '@simcha-adler/feedback-ui';
+import { statistic } from "../core/statistics.js";
 const UI = primaryUI.WIZARD_IMPORT;
 const Modal = primaryUI.csvMappingModal;
 
@@ -46,8 +47,10 @@ async function importManager(file) {
     if (!cols) return; // אם המשתמש ביטל
 
     const catalog = convertToObject(result.data, cols);
-    await Catalog.load(catalog);
-    Modals.homeScreen.refresh(); // רענון מסך הבית אחרי שמירת הקטלוג
+    const loaded = await Catalog.load(catalog);
+    if (!loaded) return;
+    statistic.catalogUpdated();
+    Modals.homeScreen.refresh();
 }
 
 /**
@@ -131,12 +134,29 @@ function waitForUserSelection() {
  * @param {string[][]} items 
  * @param {{sku: number, name: number, barcode: number, barcode2: number}} cols
 */
+/**
+ * עמודה שלא מופתה חוזרת כ-undefined, כדי שעדכון לא ימחק שם או ברקוד קיימים.
+ * @param {string[]} row
+ * @param {number} index
+ */
+function mappedCell(row, index) {
+    if (index == null || index < 0 || Number.isNaN(index)) return undefined;
+    const value = row[index];
+    return value == null ? '' : String(value).trim();
+}
+
 function convertToObject(items, cols) {
     const { sku, name, barcode, barcode2 } = cols;
     /** @type {Array<item>}*/
     const catalog = [];
     items.forEach(item => {
-        catalog.push({ sku: item[sku] ?? '', name: item[name] ?? '', barcode: item[barcode] ?? '', barcode2: item[barcode2] ?? '', qty: 0 })
+        catalog.push({
+            sku: mappedCell(item, sku),
+            name: mappedCell(item, name),
+            barcode: mappedCell(item, barcode),
+            barcode2: mappedCell(item, barcode2),
+            qty: 0
+        })
     });
     return catalog;
 }
