@@ -1,4 +1,5 @@
 import { Feedback } from '@simcha-adler/feedback-ui';
+import { skuForExport } from '../core/skuId.js';
 
 /**
  * קורא קובץ טקסט ומזהה קידוד (UTF-8 או Windows-1255)
@@ -114,7 +115,7 @@ function convertDataToCSV(items) {
 
     for (const item of items) {
         // עוטפים במירכאות למקרה שיש פסיקים בשם המוצר
-        csvText += `"${item.sku}","${item.barcode || ''}","${item.barcode2 || ''}","${item.name || ''}",${item.qty || 0}\n`;
+        csvText += `"${skuForExport(item.sku)}","${item.barcode || ''}","${item.barcode2 || ''}","${item.name || ''}",${item.qty || 0}\n`;
     }
     return csvText;
 }

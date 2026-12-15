@@ -1,5 +1,6 @@
 import { Feedback } from '@simcha-adler/feedback-ui';
 import * as XLSX from 'xlsx';
+import { skuForExport } from '../core/skuId.js';
 
 /** @param {item[]} items */
 export function exportToExcel(items) {
@@ -8,7 +9,7 @@ export function exportToExcel(items) {
     const data = [];
     for (const item of items) {
         data.push({
-            'מק"ט': item.sku,
+            'מק"ט': skuForExport(item.sku),
             "ברקוד": item.barcode ?? "",
             "ברקוד 2": item.barcode2 ?? "",
             "שם מוצר": item.name ?? "",

@@ -10,6 +10,8 @@ import { actionLog } from "./actionLog.js";
 import { statistic } from "./statistics.js";
 import { applyQty } from "./countMath.js";
 import { planUndo, undoEffect } from "./undoLog.js";
+import { countPrefs } from "./countPrefs.js";
+import { createInternalSku, productLabel } from "./skuId.js";
 
 
 /**
@@ -115,9 +117,11 @@ async function getSpecItem({ items, barcode, toAdd = true }) {
     /** @type {item | null | undefined} */
     let item;
     if (!items) {
-        if (toAdd) {
+        if (toAdd && barcode && !countPrefs.alertOn())
+            item = await createGeneratedItem(barcode);
+        else if (toAdd) {
             Sounder.warning();
-            item = await createItem(barcode);
+            item = await createItem(barcode ?? '');
         } else {
             Sounder.error();
             return await Feedback.alert({ message: 'פריט לא קיים' })
@@ -152,7 +156,7 @@ async function getItemByName(name) {
  */
 async function createItem(barcode = '') {
     const item = /** @type {item | null} */ (await Feedback.form({
-        title: 'הוספת מוצר לקטלוג',
+        title: 'הברקוד לא נמצא בקטלוג',
         confirmBtn: 'הוסף',
         fields: [
             { label: 'מק"ט', name: 'sku' },
@@ -177,13 +181,29 @@ async function createItem(barcode = '') {
     if (typeof item.barcode === 'string') item.barcode = item.barcode.trim();
     if (typeof item.barcode2 === 'string') item.barcode2 = item.barcode2.trim();
 
+    return rememberNewItem(item);
+}
+
+/**
+ * ברקוד לא מוכר כשההתראה כבויה: מק"ט פנימי, בלי טופס.
+ * @param {string} barcode
+ */
+async function createGeneratedItem(barcode) {
+    return rememberNewItem({
+        sku: createInternalSku((id) => Catalog.get(id) != null),
+        barcode,
+        name: ''
+    });
+}
+
+/** @param {item} item */
+async function rememberNewItem(item) {
     const saved = await Catalog.set(item, true);
     if (!saved) return null;
 
     logger.addRow({ action: "NEW_ITEM", sku: item.sku, barcode: item.barcode, itemName: item.name })
     statistic.catalogUpdated();
-    Feedback.toast.success(`המוצר "${item.name || item.sku}" נוסף בהצלחה למערכת!`)
-
+    Feedback.toast.success(`המוצר "${productLabel(item)}" נוסף בהצלחה למערכת!`)
     return item;
 }
 

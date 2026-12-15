@@ -5,6 +5,7 @@ import { DBManager } from './indexedDB.js';
 import { logger } from './logger.js';
 import { statistic } from './statistics.js';
 import { createCountMeta, hasCountData, hasSessionData } from './countMeta.js';
+import { countPrefs } from './countPrefs.js';
 
 export { createCountMeta, hasCountData, hasSessionData } from './countMeta.js';
 
@@ -75,6 +76,7 @@ export const countSession = {
         }
 
         if (!keepCatalog) Catalog.clear();
+        countPrefs.noteSessionReset({ keepCatalog });
         inventory.clear();
         actionLog.replace([]);
         logger.detach();

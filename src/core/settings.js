@@ -1,6 +1,7 @@
 // --- ניהול הגדרות משתמש ---
 
 import { Feedback } from '@simcha-adler/feedback-ui';
+import { countPrefs } from './countPrefs.js';
 
 /** @type {{ warnOnDoubleScan: boolean, maxTableSize: number, continuousMode: boolean }} */
 const defaultSettings = {
@@ -75,11 +76,26 @@ function getFieldsSettings() {
 
 async function open() {
     const fields = getFieldsSettings();
+    const alertBefore = countPrefs.alertOn();
+    fields.push({
+        label: 'התראה על מוצר לא קיים',
+        name: 'unknownProductAlert',
+        type: 'checkbox',
+        default: alertBefore
+    });
     const res = await Feedback.form({ title: 'הגדרות מערכת', confirmBtn: 'שמור שינויים', fields });
-    if (res) Object.keys(res).forEach((key) => {
+    if (!res) return;
+    Object.keys(res).forEach((key) => {
         if (key in defaultSettings)
             set(/** @type {keyof typeof defaultSettings} */ (key), res[key]);
     });
+    const choice = res['unknownProductAlert'];
+    if (typeof choice !== 'boolean' || choice === alertBefore) return;
+    try {
+        await countPrefs.setAlert(choice);
+    } catch (err) {
+        await Feedback.alert({ message: `שאר ההגדרות נשמרו, אבל ההתראה על מוצר לא קיים לא נשמרה: ${err}` });
+    }
 }
 
 export const Settings = {

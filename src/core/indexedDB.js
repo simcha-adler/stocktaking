@@ -268,6 +268,8 @@ export const DBManager = {
             system.put(data.countId, 'countId');
             system.put(data.startedAt, 'startedAt');
             system.delete('backup_file_handle');
+            system.delete('unknownProductAlert');
+            if (data.clearCatalog) system.delete('catalogFromFile');
         });
     }
 

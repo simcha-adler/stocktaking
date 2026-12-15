@@ -16,7 +16,9 @@
 
 import { Feedback } from '@simcha-adler/feedback-ui';
 import { DBManager } from "./indexedDB.js";
+import { countPrefs } from "./countPrefs.js";
 import { classifyImport, dropHeaderRow, resolveDuplicate, skuKey } from "./catalogMerge.js";
+import { createInternalSku } from "./skuId.js";
 
 /**@type {Map<string | number, item>} */
 let catalog = new Map();
@@ -107,6 +109,11 @@ async function load(items) {
     } catch (err) {
         await Feedback.alert({ message: `המוצרים נכנסו לספירה הנוכחית, אבל השמירה נכשלה: ${err} \n אחרי רענון הם לא יישארו.` });
         return { inserted, updated };
+    }
+    try {
+        await countPrefs.markCatalogImported();
+    } catch (err) {
+        await Feedback.alert({ message: `הקטלוג נטען. שמירת סימון הקובץ נכשלה: ${err} \n אחרי רענון, ברקוד לא מוכר עלול להיכנס בלי התראה.` });
     }
     Feedback.toast.success(`הקטלוג עודכן: ${inserted} חדשים, ${updated} עודכנו`);
     return { inserted, updated };
@@ -234,11 +241,7 @@ async function _IdsManager(item) {
 
 
 function _createAutoSafeId() {
-    let id;
-    do {
-        id = Math.random().toString(36).substring(2, 8).toUpperCase();
-    } while (catalog.has(id))
-    return id;
+    return createInternalSku((id) => catalog.has(id));
 }
 
 /**

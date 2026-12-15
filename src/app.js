@@ -12,6 +12,7 @@ import { Settings } from './core/settings.js';
 import { statistic } from './core/statistics.js';
 import { actionLog } from './core/actionLog.js';
 import { countSession } from './core/countSession.js';
+import { countPrefs } from './core/countPrefs.js';
 import { logger } from './core/logger.js';
 
 // הרשמת ה-Service Worker כבויה בכוונה, עד ש-build מייצר SW שמכסה את ה-bundle.
@@ -49,6 +50,7 @@ document.when('DOMContentLoaded', async () => {
     await countSession.ensureMeta();
     await logger.syncBackupStatus();
     await Catalog.loadFromDB();
+    await countPrefs.load(Catalog.length());
     await inventory.loadFromDB();
     Modals.homeScreen.refresh();
     Settings.init();
