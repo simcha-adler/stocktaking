@@ -1,0 +1,306 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test } from './fixtures.js';
+import { highlightedRow, importCatalog, openCount, scan } from './helpers.js';
+
+test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+});
+
+test('בלי נתונים הבית מציג קטלוג לא טעון, והכניסה לספירה מציגה 0%', async ({ page }) => {
+    await expect(page.locator('#catalogStatus')).toContainText('קטלוג לא טעון');
+    await expect(page.locator('#startScanLabel')).toHaveText('ספירה חדשה');
+    await openCount(page);
+    await expect(page.getByRole('heading', { name: 'מצב ספירה פעיל' })).toBeVisible();
+    await expect(page.locator('#statUnique')).toHaveText('0');
+    await expect(page.locator('#statTotal')).toHaveText('0');
+    await expect(page.locator('#statProgress')).toHaveText('0%');
+});
+
+test('טעינת קטלוג מעדכנת את מספר המוצרים במסך הבית', async ({ page }) => {
+    await importCatalog(page, ['100,7290000000011,חלב', '200,7290000000028,לחם']);
+    await expect(page.locator('#startScanLabel')).toHaveText('ספירה חדשה');
+});
+
+test('הוספה מצטברת נכתבת לטבלה, ביטול מוריד אחת, וסיום היום משאיר ספירה פתוחה', async ({ page }) => {
+    await importCatalog(page, ['100,7290000000011,חלב']);
+    await openCount(page);
+    await scan(page, '7290000000011');
+    await expect(page.locator('#nameInput')).toHaveValue('חלב');
+    await page.locator('#addBtn').click();
+    await expect(highlightedRow(page)).toContainText('חלב');
+    await expect(highlightedRow(page).locator('td').nth(2)).toHaveText('1');
+    await expect(page.locator('#statTotal')).toHaveText('1');
+    await expect(page.locator('#statProgress')).toHaveText('100%');
+
+    await scan(page, '7290000000011');
+    await page.locator('#qtyInput').fill('3');
+    await page.locator('#addBtn').click();
+    await expect(highlightedRow(page).locator('td').nth(2)).toHaveText('4');
+    await expect(page.locator('#statUnique')).toHaveText('1');
+    await expect(page.locator('#statTotal')).toHaveText('4');
+
+    await page.locator('#undoBtn').click();
+    await expect(page.locator('#inventoryBody tr')).toHaveCount(1);
+    await expect(page.locator('#inventoryBody tr').locator('td').nth(2)).toHaveText('1');
+    await expect(page.locator('#statTotal')).toHaveText('1');
+
+    await page.locator('#endScanBtn').click();
+    await expect(page.locator('#homeScreen')).toBeVisible();
+    await expect(page.locator('#startScanLabel')).toHaveText('המשך בספירה');
+    await expect(page.locator('#catalogStatus')).toContainText('קטלוג טעון (1 מוצרים)');
+});
+
+test('כמות 0 בהוספה לא נכתבת לטבלה', async ({ page }) => {
+    await importCatalog(page, ['100,7290000000011,חלב']);
+    await openCount(page);
+    await scan(page, '7290000000011');
+    await page.locator('#qtyInput').fill('0');
+    await page.locator('#addBtn').click();
+    await expect(page.locator('#inventoryBody tr')).toHaveCount(0);
+    await expect(page.locator('#statTotal')).toHaveText('0');
+    await expect(page.locator('#qtyInput')).toBeFocused();
+});
+
+test('אחרי קטלוג ברקוד לא מוכר פותח טופס, וביטול לא מוסיף שורה', async ({ page }) => {
+    await importCatalog(page, ['100,7290000000011,חלב']);
+    await openCount(page);
+    await scan(page, '999');
+    await expect(page.getByText('הברקוד לא נמצא בקטלוג')).toBeVisible();
+    await page.getByRole('button', { name: 'ביטול', exact: true }).click();
+    await expect(page.locator('#inventoryBody tr')).toHaveCount(0);
+    await expect(page.locator('#nameInput')).toHaveValue('');
+});
+
+test('בלי קטלוג ברקוד לא מוכר נספר בלי טופס', async ({ page }) => {
+    await openCount(page);
+    await scan(page, '999');
+    await expect(page.getByText('הברקוד לא נמצא בקטלוג')).toHaveCount(0);
+    await page.locator('#addBtn').click();
+    const row = highlightedRow(page);
+    await expect(row.locator('td').nth(0)).toHaveText('999');
+    await expect(row.locator('td').nth(1)).toHaveText('ללא שם');
+    await expect(row.locator('td').nth(2)).toHaveText('1');
+    await expect(page.locator('#statProgress')).toHaveText('100%');
+});
+
+test('ברקוד משותף לא נבחר בביטול, ובחירה סופרת את המוצר שנבחר', async ({ page }) => {
+    await importCatalog(page, ['1,111,אחד', '2,111,שתיים']);
+    await openCount(page);
+    await scan(page, '111');
+    await expect(page.getByRole('dialog', { name: 'ברקוד משותף לכמה מוצרים' })).toBeVisible();
+    await page.getByRole('button', { name: 'ביטול', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('#nameInput')).toHaveValue('');
+    await expect(page.locator('#inventoryBody tr')).toHaveCount(0);
+
+    await scan(page, '111');
+    await expect(page.getByRole('dialog', { name: 'ברקוד משותף לכמה מוצרים' })).toBeVisible();
+    await page.getByRole('button', { name: 'אחד · ברקוד 111 · מק"ט 1' }).click();
+    await expect(page.locator('#nameInput')).toHaveValue('אחד');
+    await page.locator('#addBtn').click();
+    await expect(highlightedRow(page)).toContainText('אחד');
+    await expect(page.locator('#statUnique')).toHaveText('1');
+});
+
+test('עדכון ידני דורס את הכמות אחרי אישור', async ({ page }) => {
+    await importCatalog(page, ['100,7290000000011,חלב']);
+    await openCount(page);
+    await scan(page, '7290000000011');
+    await page.locator('#addBtn').click();
+    await expect(page.locator('#statTotal')).toHaveText('1');
+
+    await scan(page, '7290000000011');
+    await page.locator('#qtyInput').fill('5');
+    await page.locator('#openEditBtn').click();
+    await expect(page.getByText('פעולה זו תדרוס את הכמות הקיימת')).toBeVisible();
+    await page.getByRole('button', { name: 'דרוס כמות קודמת' }).click();
+    await expect(highlightedRow(page).locator('td').nth(2)).toHaveText('5');
+    await expect(page.locator('#statTotal')).toHaveText('5');
+});
+
+test('הגדרות נפתחות מהתפריט ונסגרות בלי שמירה', async ({ page }) => {
+    await page.locator('#openHamburgerBtn').click();
+    await page.locator('#openSettingsBtn').click();
+    await expect(page.getByText('הגדרות מערכת')).toBeVisible();
+    await expect(page.getByText('מצב תיקוף רציף')).toBeVisible();
+    await expect(page.getByText('התראה על מוצר לא קיים')).toBeVisible();
+    await page.getByRole('button', { name: 'ביטול', exact: true }).click();
+    await expect(page.getByText('הגדרות מערכת')).toHaveCount(0);
+});
+
+test('ייצוא csv ממסך הבית מכיל את הפריט שנספר', async ({ page }) => {
+    await importCatalog(page, ['100,7290000000011,חלב']);
+    await openCount(page);
+    await scan(page, '7290000000011');
+    await page.locator('#addBtn').click();
+    await page.locator('#endScanBtn').click();
+    await page.locator('#openHamburgerBtn').click();
+    await page.locator('#exportBtn').click();
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'קובץ csv' }).click();
+    const download = await downloadPromise;
+    const filePath = await download.path();
+    expect(filePath).toBeTruthy();
+    const text = await readFile(/** @type {string} */ (filePath), 'utf8');
+    expect(text).toContain('7290000000011');
+    expect(text).toContain('חלב');
+});
+
+test('סגירת ספירה ואיפוס מורידה csv ומשאירה את הקטלוג בלי כמות', async ({ page }) => {
+    await importCatalog(page, ['100,7290000000011,חלב']);
+    await openCount(page);
+    await scan(page, '7290000000011');
+    await page.locator('#addBtn').click();
+    await page.locator('#closeCountScreenBtn').click();
+    await page.getByRole('button', { name: 'כן, למחוק' }).click();
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'השאר את הקטלוג' }).click();
+    const download = await downloadPromise;
+    const filePath = await download.path();
+    expect(filePath).toBeTruthy();
+    const text = await readFile(/** @type {string} */ (filePath), 'utf8');
+    expect(text).toContain('חלב');
+
+    await expect(page.locator('#homeScreen')).toBeVisible();
+    await expect(page.locator('#catalogStatus')).toContainText('קטלוג טעון (1 מוצרים)');
+    await expect(page.locator('#startScanLabel')).toHaveText('ספירה חדשה');
+});
+
+test('השלמת שם ממלאת ברקוד ושם, ושם שמתחיל בחיפוש מופיע ראשון', async ({ page }) => {
+    await importCatalog(page, ['1,111,שוקו חלב', '2,222,חלב 3%']);
+    await openCount(page);
+    await page.locator('#nameInput').fill('חלב');
+    const rows = page.locator('#nameSuggest li');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).toHaveText('חלב 3% · ברקוד 222 · מק"ט 2');
+    await expect(rows.nth(1)).toHaveText('שוקו חלב · ברקוד 111 · מק"ט 1');
+    await rows.nth(0).click();
+    await expect(page.locator('#nameInput')).toHaveValue('חלב 3%');
+    await expect(page.locator('#barcodeInput')).toHaveValue('222');
+    await expect(page.locator('#nameSuggest')).toBeHidden();
+});
+
+test('כמה תוצאות בשם פותחות תפריט עם כותרת של חיפוש שם', async ({ page }) => {
+    await importCatalog(page, ['1,111,חלב טרי', '2,222,חלב עמיד']);
+    await openCount(page);
+    await page.locator('#nameInput').fill('חלב');
+    await page.locator('#nameInput').press('Escape');
+    await page.locator('#nameInput').press('Enter');
+    await expect(page.getByText('כמה מוצרים מתאימים לשם')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'חלב טרי · ברקוד 111 · מק"ט 1' })).toBeVisible();
+    await page.getByRole('button', { name: 'ביטול', exact: true }).click();
+    await expect(page.locator('#nameInput')).toHaveValue('חלב');
+});
+
+test('הקלדה בשם מוחקת ברקוד ובחירה, והוסף בלי מוצר מציג הודעה בדף', async ({ page }) => {
+    await importCatalog(page, ['100,7290000000011,חלב']);
+    await openCount(page);
+    await scan(page, '7290000000011');
+    await expect(page.locator('#nameInput')).toHaveValue('חלב');
+    await page.locator('#nameInput').fill('לחם');
+    await expect(page.locator('#barcodeInput')).toHaveValue('');
+    await page.locator('#nameInput').fill('');
+    await page.locator('#addBtn').click();
+    await expect(page.locator('#missingProductHint')).toBeVisible();
+    await expect(page.locator('#missingProductHint')).toHaveText('לא הוזן מוצר');
+    await expect(page.locator('#inventoryBody tr')).toHaveCount(0);
+});
+
+test('שם שלא נמצא פותח אלרט, והוסף עם ברקוד בלי Enter עדיין סופר', async ({ page }) => {
+    await importCatalog(page, ['100,7290000000011,חלב']);
+    await openCount(page);
+    await page.locator('#nameInput').fill('יוגורט');
+    await page.locator('#nameInput').press('Escape');
+    await page.locator('#nameInput').press('Enter');
+    await expect(page.locator('#fb-dialog-message')).toHaveText('לא נמצא פריט כזה');
+    await page.getByRole('button', { name: 'אישור' }).click();
+    await expect(page.locator('#nameInput')).toBeFocused();
+
+    await page.locator('#barcodeInput').fill('7290000000011');
+    await page.locator('#addBtn').click();
+    await expect(highlightedRow(page)).toContainText('חלב');
+    await expect(page.locator('#statTotal')).toHaveText('1');
+});
+
+test('ביטול ואז בצע שוב מחזירים את הכמות', async ({ page }) => {
+    await importCatalog(page, ['100,7290000000011,חלב']);
+    await openCount(page);
+    await scan(page, '7290000000011');
+    await page.locator('#qtyInput').fill('3');
+    await page.locator('#addBtn').click();
+    await expect(page.locator('#statTotal')).toHaveText('3');
+
+    await page.locator('#undoBtn').click();
+    await expect(page.locator('#statTotal')).toHaveText('0');
+
+    await page.locator('#redoBtn').click();
+    await expect(page.locator('#statTotal')).toHaveText('3');
+    await expect(page.locator('#inventoryBody')).toContainText('3');
+});
+
+test('ייצוא בלי פריטים שנספרו נעצר באלרט', async ({ page }) => {
+    await page.locator('#openHamburgerBtn').click();
+    await page.locator('#exportBtn').click();
+    await page.getByRole('button', { name: 'קובץ csv' }).click();
+    await expect(page.getByText('אין מוצרים שנספרו')).toBeVisible();
+    await page.getByRole('button', { name: 'אישור' }).click();
+});
+
+test('סגירה בלי ספירה אומרת שהקובץ לא ירד', async ({ page }) => {
+    await importCatalog(page, ['100,7290000000011,חלב']);
+    await openCount(page);
+    await page.locator('#closeCountScreenBtn').click();
+    await page.getByRole('button', { name: 'כן, למחוק' }).click();
+    await page.getByRole('button', { name: 'השאר את הקטלוג' }).click();
+    await expect(page.getByText('קובץ הספירה שנסגרה לא ירד כי לא נספרו מוצרים')).toBeVisible();
+    await page.getByRole('button', { name: 'אישור' }).click();
+    await expect(page.locator('#homeScreen')).toBeVisible();
+    await expect(page.locator('#catalogStatus')).toContainText('קטלוג טעון (1 מוצרים)');
+});
+
+test('מחיקת קטלוג משאירה מוצר שנספר', async ({ page }) => {
+    await importCatalog(page, ['100,7290000000011,חלב', '200,7290000000028,לחם']);
+    await openCount(page);
+    await scan(page, '7290000000011');
+    await page.locator('#addBtn').click();
+    await page.locator('#endScanBtn').click();
+
+    await page.locator('#openHamburgerBtn').click();
+    await page.locator('#deleteCatalogBtn').click();
+    await expect(page.getByText('יימחקו מוצרים שלא נספרו')).toBeVisible();
+    await page.getByRole('button', { name: 'למחוק את הקטלוג' }).click();
+    await expect(page.locator('#catalogStatus')).toContainText('קטלוג טעון (1 מוצרים)');
+
+    await openCount(page);
+    await scan(page, '7290000000011');
+    await expect(page.locator('#nameInput')).toHaveValue('חלב');
+    await expect(page.locator('#statTotal')).toHaveText('1');
+});
+
+test('הוסף קטלוג מוצרים מהתפריט פותח את אשף המיפוי', async ({ page }) => {
+    await page.locator('#openHamburgerBtn').click();
+    const chooserPromise = page.waitForEvent('filechooser');
+    await page.locator('#reloadCatalogBtn').click();
+    const chooser = await chooserPromise;
+    await chooser.setFiles({
+        name: 'catalog.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from('sku,barcode,name\n100,7290000000011,חלב\n', 'utf8'),
+    });
+    await expect(page.locator('#csvMappingModal')).toBeVisible();
+});
+
+test('התקן אפליקציה בתפריט תמיד גלוי, ובלי הצעת התקנה יש טוסט', async ({ page }) => {
+    await page.locator('#openHamburgerBtn').click();
+    await expect(page.locator('#installAppMenuBtn')).toBeVisible();
+    await page.locator('#installAppMenuBtn').click();
+    await expect(page.locator('span').filter({ hasText: 'הדפדפן לא מציע התקנה כרגע.' })).toBeVisible();
+});
+
+test('בלי קטלוג והתראה דלוקה, שורת הבית אומרת שייפתח טופס', async ({ page }) => {
+    await page.locator('#openHamburgerBtn').click();
+    await page.locator('#openSettingsBtn').click();
+    await page.getByText('התראה על מוצר לא קיים').click();
+    await page.getByRole('button', { name: 'שמור שינויים' }).click();
+    await expect(page.locator('#catalogStatus')).toContainText('טופס יצירה');
+});

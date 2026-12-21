@@ -9,10 +9,12 @@
     "lint": "eslint .",
     "types": "tsc -p jsconfig.json --noEmit",
     "test": "vitest run",
+    "e2e": "playwright test",
     "check": "npm run lint && npm run types && npm run test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
     "@types/papaparse": "^5.5.3",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
