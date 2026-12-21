@@ -1,12 +1,8 @@
 /**
  * כללי מיזוג קטלוג. בלי DOM ובלי IndexedDB.
  * טעינה מוסיפה לקטלוג הקיים. כפילות מק"ט נפתרת בהחלטה חיצונית.
+ * שורת כותרת לא מזוהה כאן: המשתמש מסמן אותה באשף.
  */
-
-const HEADER_TOKENS = new Set([
-    'sku', 'barcode', 'barcode2', 'name', 'qty', 'quantity', 'product', 'item',
-    'מקט', 'ברקוד', 'ברקוד 2', 'ברקוד2', 'שם', 'שם מוצר', 'שם המוצר', 'כמות', 'פריט', 'מזהה'
-]);
 
 /** @param {unknown} sku */
 export function skuKey(sku) {
@@ -14,46 +10,22 @@ export function skuKey(sku) {
     return String(sku).replace(/^\uFEFF/, '').trim();
 }
 
-/** @param {unknown} value */
-function normHeader(value) {
-    return String(value)
-        .replace(/^\uFEFF/, '')
-        .trim()
-        .toLowerCase()
-        .replace(/[״"'׳]/g, '')
-        .replace(/\s+/g, ' ');
-}
+const IDENTITY_FIELDS = /** @type {const} */ (['sku', 'name', 'barcode', 'barcode2']);
 
 /**
- * שורת כותרת: המק"ט עצמו הוא תווית, או שלפחות שני שדות הם תוויות,
- * או שזה השדה הממופה היחיד והוא תווית.
+ * יש ערך לפחות בשדה ממופה אחד. שדה שלא מופה הוא undefined ולא נספר.
  * @param {item} item
  */
-export function isHeaderItem(item) {
-    const present = /** @type {const} */ (['sku', 'name', 'barcode', 'barcode2'])
-        .map((key) => item[key])
-        .filter((value) => value !== undefined && String(value).trim() !== '');
-    if (!present.length) return false;
-
-    const hits = present.filter((value) => HEADER_TOKENS.has(normHeader(value)));
-    if (item.sku !== undefined && String(item.sku).trim() !== '' && HEADER_TOKENS.has(normHeader(item.sku)))
-        return true;
-    return hits.length >= 2 || (present.length === 1 && hits.length === 1);
-}
-
-/**
- * @param {item[]} items
- * @returns {{ rows: item[], headerSkipped: boolean }}
- */
-export function dropHeaderRow(items) {
-    if (items.length && isHeaderItem(items[0]))
-        return { rows: items.slice(1), headerSkipped: true };
-    return { rows: items.slice(), headerSkipped: false };
+export function hasIdentifier(item) {
+    return IDENTITY_FIELDS.some((key) => {
+        const value = item[key];
+        return value !== undefined && value !== null && String(value).trim() !== '';
+    });
 }
 
 /**
  * @param {item[]} existing
- * @param {item[]} rows שורות בלי כותרת
+ * @param {item[]} rows
  * @returns {{ toInsert: item[], duplicates: { sku: string, existing: item | null, incoming: item[] }[] }}
  */
 export function classifyImport(existing, rows) {
@@ -126,4 +98,51 @@ export function resolveDuplicate(decision, existing, incoming) {
             qty: existing.qty ?? 0
         }
     };
+}
+
+/**
+ * @param {unknown} value
+ */
+function fieldText(value) {
+    if (value === undefined || value === null || String(value).trim() === '') return '—';
+    return String(value);
+}
+
+/**
+ * @param {item} item
+ * @param {boolean} showQty
+ */
+function formatSide(item, showQty) {
+    const lines = [
+        `מק"ט ${fieldText(item.sku)}`,
+        `שם ${fieldText(item.name)}`,
+        `ברקוד ${fieldText(item.barcode)}`,
+        `ברקוד 2 ${fieldText(item.barcode2)}`,
+    ];
+    if (showQty) lines.push(`כמות שנספרה ${item.qty ?? 0}`);
+    return lines.join('\n');
+}
+
+/**
+ * שתי התוצאות של הדיאלוג: מה דלג שומר, ומה עדכן כותב.
+ * @param {item | null} existing
+ * @param {item[]} incoming
+ */
+export function describeDuplicateChoice(existing, incoming) {
+    const kept = existing ?? incoming[0];
+    const written = incoming[incoming.length - 1];
+    const parts = [
+        'דלג ישאיר:',
+        formatSide(kept, existing !== null),
+        'עדכן יכתוב:',
+        formatSide(written, false),
+    ];
+    if (existing) parts.push('הכמות שנספרה נשארת.');
+    if (!existing && incoming.length > 2) {
+        parts.push(`בקובץ ${incoming.length} שורות. דלג שומר את הראשונה, עדכן כותב את האחרונה. שורות האמצע לא נשמרות.`);
+    }
+    if (existing && incoming.length > 1) {
+        parts.push(`בקובץ ${incoming.length} שורות. דלג שומר את המוצר בקטלוג, עדכן כותב את השורה האחרונה. שאר השורות בקובץ לא נשמרות.`);
+    }
+    return parts.join('\n');
 }

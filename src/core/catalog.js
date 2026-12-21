@@ -1,4 +1,3 @@
-
 /**
  * חלוקת אחריות וזרימת מידע: 
  * קטלוג מכיל את רשימת הפריטים כאובייקט. המפתח הוא המק"ט
@@ -17,7 +16,7 @@
 import { Feedback } from '@simcha-adler/feedback-ui';
 import { DBManager } from "./indexedDB.js";
 import { countPrefs } from "./countPrefs.js";
-import { classifyImport, dropHeaderRow, resolveDuplicate, skuKey } from "./catalogMerge.js";
+import { classifyImport, describeDuplicateChoice, hasIdentifier, resolveDuplicate, skuKey } from "./catalogMerge.js";
 import { createInternalSku } from "./skuId.js";
 
 /**@type {Map<string | number, item>} */
@@ -28,12 +27,14 @@ let barcodeIndex = new Map();
 
 /**
  * טעינת קטלוג מקובץ. מוסיף לקטלוג הקיים ולא מוחק אותו.
+ * שורת כותרת כבר הוסרה באשף, אם המשתמש סימן אותה.
+ * שורה בלי מק"ט, שם או ברקוד לא נכנסת.
  * כפילות מק"ט נשאלת פעם אחת לכל הקובץ.
  * @param {item[]} items
  * @returns {Promise<{ inserted: number, updated: number } | null>} null אם המשתמש ביטל
  */
 async function load(items) {
-    const { rows } = dropHeaderRow(items);
+    const rows = items.filter(hasIdentifier);
     if (!rows.length) {
         Feedback.toast.warning('הקובץ לא הכיל מוצרים לטעינה');
         return { inserted: 0, updated: 0 };
@@ -61,7 +62,7 @@ async function load(items) {
             for (const dup of duplicates) {
                 const one = await Feedback.menu({
                     title: `מק"ט ${dup.sku}`,
-                    message: `${describeExisting(dup.existing)}\n${describeIncoming(dup.incoming)}\nביטול בדיאלוג הזה מדלג על המק"ט.`,
+                    message: `${describeDuplicateChoice(dup.existing, dup.incoming)}\nביטול בדיאלוג הזה מדלג על המק"ט.`,
                     buttons: [
                         { text: 'דלג', value: 'skip', theme: 'secondary' },
                         { text: 'עדכן', value: 'update', theme: 'primary' }
@@ -117,19 +118,6 @@ async function load(items) {
     }
     Feedback.toast.success(`הקטלוג עודכן: ${inserted} חדשים, ${updated} עודכנו`);
     return { inserted, updated };
-}
-
-/** @param {item | null} item */
-function describeExisting(item) {
-    if (!item) return 'אין מוצר כזה בקטלוג. הכפילות היא בתוך הקובץ.';
-    return `בקטלוג: ${item.name || 'ללא שם'}, ברקוד ${item.barcode || '—'}, כמות שנספרה ${item.qty ?? 0}`;
-}
-
-/** @param {item[]} rows */
-function describeIncoming(rows) {
-    const last = rows[rows.length - 1];
-    const extra = rows.length > 1 ? ` (${rows.length} שורות בקובץ)` : '';
-    return `בקובץ: ${last.name || 'ללא שם'}, ברקוד ${last.barcode || '—'}${extra}`;
 }
 
 /** @param {item} row */

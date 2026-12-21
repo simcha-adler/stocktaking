@@ -1,9 +1,10 @@
 import { Feedback } from '@simcha-adler/feedback-ui';
+import Papa from 'papaparse';
 import { skuForExport } from '../core/skuId.js';
 
 /**
  * קורא קובץ טקסט ומזהה קידוד (UTF-8 או Windows-1255)
- * @param {File} file 
+ * @param {File} file
  * @returns {Promise<string>}
  */
 export function readTextFile(file) {
@@ -43,81 +44,102 @@ export function readTextFile(file) {
 }
 
 /**
- * 
- * @param {string} csvText 
- * @returns {{success: false, error: string} | {success: true, data:string[][]}} 
-*/
-function processCSV(csvText) {
-
-    const cleanTable = _parseToTable(csvText);
-    if (cleanTable.length === 0) return { success: false, error: "קובץ ריק או פגום" }
-
-    const valid = _validateFile(cleanTable);
-    if (valid.success === false) { return valid }
-
-    return { success: true, data: cleanTable }
-}
-
-/**
- * @param {string[][]} table  
- * @returns {{success: false, error: string} | {success: true}} 
-*/
-function _validateFile(table) {
-    const numFields = table[0].length;
-    for (let i = 1; i < table.length; i++)
-        if (table[i].length !== numFields)
-            return { success: false, error: `קובץ לא תקין! בשורה ${i} חסרים ${numFields - table[i].length} שדות` }
-    return { success: true }
-}
-
-/**
- * 
  * @param {string} csvText
- * @returns {string[][]} 
-*/
-function _parseToTable(csvText) {
-    try {
-        // פירוק לשורות - תומך גם ב-Windows (\r\n) וגם ב-Mac/Linux (\n)
-        const lines = csvText.split(/\r?\n/);
-        /**@type {string[][]} */
-        const table = [];
+ * @returns {{success: false, error: string} | {success: true, data: string[][]}}
+ */
+function processCSV(csvText) {
+    const parsed = Papa.parse(csvText, {
+        header: false,
+        skipEmptyLines: false,
+        worker: false,
+        delimitersToGuess: [',', ';'],
+    });
+    const table = parsed.data.map(normalizeRow);
+    return validateTable(table, csvText);
+}
 
-        for (let i = 0; i < lines.length; i++) {
-            const line = lines[i].trim();
+/**
+ * @param {unknown} row
+ * @returns {string[]}
+ */
+function normalizeRow(row) {
+    if (!Array.isArray(row)) return [];
+    return row.map((cell) => (cell === undefined || cell === null) ? '' : String(cell));
+}
 
-            // דילוג על שורות ריקות לחלוטין (קורה הרבה בסוף קבצי CSV)
-            if (!line) continue;
+/**
+ * @param {string[]} row
+ */
+function isEmptyRow(row) {
+    return row.every((cell) => cell.trim() === '');
+}
 
-            // פירוק לפי פסיקים, אבל התעלמות מפסיקים שנמצאים בתוך מירכאות
-            const columns = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
-            const row = [];
-
-            for (const col of columns) {
-                // קודם רווחים, אחר כך מירכאות. אחרת ` "123"` נשאר `"123`.
-                const cell = col.trim().replace(/^"|"$/g, '').replace(/""/g, '"');
-                row.push(cell);
+/**
+ * פסיק או נקודה-פסיק מחוץ למירכאות הם מפריד. בתוך מירכאות זה טקסט.
+ * @param {string} csvText
+ */
+function hasUnquotedSeparator(csvText) {
+    let inQuotes = false;
+    for (let i = 0; i < csvText.length; i++) {
+        const ch = csvText[i];
+        if (ch === '"') {
+            if (inQuotes && csvText[i + 1] === '"') {
+                i++;
+                continue;
             }
-
-            table.push(row);
+            inQuotes = !inQuotes;
+            continue;
         }
-        return table;
-    } catch {
-        return [];
+        if (!inQuotes && (ch === ',' || ch === ';')) return true;
     }
+    return false;
+}
+
+/**
+ * @param {string[][]} table
+ * @param {string} csvText
+ * @returns {{success: false, error: string} | {success: true, data: string[][]}}
+ */
+function validateTable(table, csvText) {
+    let width = -1;
+    for (let i = 0; i < table.length; i++) {
+        const row = table[i];
+        if (isEmptyRow(row)) continue;
+        if (width < 0) {
+            width = row.length;
+            continue;
+        }
+        if (row.length !== width) {
+            return {
+                success: false,
+                error: `קובץ לא תקין! בשורה ${i + 1} יש ${row.length} שדות במקום ${width}`,
+            };
+        }
+    }
+    if (width < 0) return { success: false, error: 'קובץ ריק או פגום' };
+    if (width === 1 && hasUnquotedSeparator(csvText)) {
+        return { success: false, error: 'קובץ לא תקין! לא זוהה מפריד בין השדות' };
+    }
+    return { success: true, data: table.filter((row) => !isEmptyRow(row)) };
 }
 
 /**
  * @param {item[]} items
  * @returns {string}
-*/
+ */
 function convertDataToCSV(items) {
-    let csvText = "\uFEFFמקט,ברקוד,ברקוד 2,שם מוצר,כמות\n";
-
-    for (const item of items) {
-        // עוטפים במירכאות למקרה שיש פסיקים בשם המוצר
-        csvText += `"${skuForExport(item.sku)}","${item.barcode || ''}","${item.barcode2 || ''}","${item.name || ''}",${item.qty || 0}\n`;
-    }
-    return csvText;
+    const data = items.map((item) => [
+        skuForExport(item.sku),
+        item.barcode || '',
+        item.barcode2 || '',
+        item.name || '',
+        typeof item.qty === 'number' ? item.qty : 0,
+    ]);
+    const body = Papa.unparse({
+        fields: ['מקט', 'ברקוד', 'ברקוד 2', 'שם מוצר', 'כמות'],
+        data,
+    }, { escapeFormulae: true });
+    return `\uFEFF${body}`;
 }
 
 export const csv = {

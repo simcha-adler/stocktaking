@@ -68,6 +68,11 @@
                     <span id="startScanLabel">התחל ספירה</span>
                 </button>
             </div>
+
+            <div id="catalogLoading" class="catalog-loading hidden" role="status">
+                <div class="catalog-loading-spinner"></div>
+                <span>טוען קובץ...</span>
+            </div>
         </div>
 
 
@@ -152,12 +157,23 @@
                     </select>
                 </div>
                 <div class="form-group">
+                    <label>ברקוד 2:</label>
+                    <select id="mapBarcode2">
+                        <option value="-1">-- דלג --</option>
+                    </select>
+                </div>
+                <div class="form-group">
                     <label>שם מוצר:</label>
                     <select id="mapName">
                         <option value="-1">-- דלג --</option>
                     </select>
                 </div>
             </div>
+
+            <label>
+                <input type="checkbox" id="headerRowCheckbox" checked>
+                השורה הראשונה היא כותרת
+            </label>
 
             <div class="table-container">
                 <table>

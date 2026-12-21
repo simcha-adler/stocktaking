@@ -25,28 +25,61 @@ import { Feedback } from '@simcha-adler/feedback-ui';
 import { statistic } from "../core/statistics.js";
 const UI = primaryUI.WIZARD_IMPORT;
 const Modal = primaryUI.csvMappingModal;
+const MAX_CSV_BYTES = 50 * 1024 * 1024;
+
+function showCatalogLoading() {
+    primaryUI.catalogLoading.classList.remove('hidden');
+}
+
+function hideCatalogLoading() {
+    primaryUI.catalogLoading.classList.add('hidden');
+}
+
+function waitForPaint() {
+    return new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
+}
+
+/** @type {string[][] | null} */
+let parsedRows = null;
 
 /**
  * מנהל את כל תהליך ייבוא הקטלוג
  * @param {File} file
  */
 async function importManager(file) {
-    // קריאת הטקסט מהקובץ
-    const text = await services.csv.readFile(file);
-    if (!text) return; // קריאת הקובץ נכשלה. הוצגה אזהרה בפונקציית קריאת הקובץ
+    if (file.size > MAX_CSV_BYTES) {
+        await Feedback.alert({ message: 'הקובץ גדול מדי. אפשר לייבא קובץ עד 50MB.' });
+        return;
+    }
 
-    // עיבוד ה-CSV לטבלה
-    const result = services.csv.process(text);
-    if (result.success === false) return await Feedback.alert({ message: `שגיאה בטעינת הקובץ!!: ${result.error}` });
+    showCatalogLoading();
+    await waitForPaint();
+    try {
+        const text = await services.csv.readFile(file);
+        if (!text) return;
 
-    // הכנת התצוגה
-    renderMappingUI(result.data);
+        const result = services.csv.process(text);
+        if (result.success === false) {
+            hideCatalogLoading();
+            return await Feedback.alert({ message: `שגיאה בטעינת הקובץ: ${result.error}` });
+        }
 
-    // המתנה לבחירת המשתמש
+        parsedRows = result.data;
+        hideCatalogLoading();
+        renderMappingUI(parsedRows);
+    } finally {
+        hideCatalogLoading();
+    }
+
     const cols = await waitForUserSelection();
-    if (!cols) return; // אם המשתמש ביטל
+    const rows = parsedRows;
+    parsedRows = null;
+    if (!cols || !rows) return;
 
-    const catalog = convertToObject(result.data, cols);
+    const body = UI.headerRowCheckbox.checked ? rows.slice(1) : rows;
+    const catalog = convertToObject(body, cols);
     const loaded = await Catalog.load(catalog);
     if (!loaded) return;
     statistic.catalogUpdated();
@@ -58,38 +91,76 @@ async function importManager(file) {
  * מציג עד 3 שורות מהטבלה עם מספור של הטורים, ומזריק סלקטים עם מספרי הטורים 
  * @param {string[][]} data 
  */
-function renderMappingUI(data) {
+/**
+ * @param {number} index
+ */
+function columnLabel(index) {
+    const header = parsedRows && parsedRows[0];
+    if (UI.headerRowCheckbox.checked && header) {
+        const text = header[index] === undefined ? '' : String(header[index]).trim();
+        if (text) return text;
+    }
+    return `עמודה ${index + 1}`;
+}
 
-    const { mapSku, mapBarcode, mapName, previewHeaders, previewBody } = UI;
-    const numCols = data[0].length;
-    // איפוס תפריטי הבחירה
-    [mapSku, mapBarcode, mapName].forEach(select => {
-        select.innerHTML = '<option value="-1">-- דלג / לא קיים --</option>';
-        for (let i = 0; i < numCols; i++) {
-            select.innerHTML += `<option value="${i}">עמודה ${i + 1}</option>`;
-        }
-    });
+/** @param {HTMLSelectElement} select */
+function fillSelect(select) {
+    const previous = select.value;
+    const numCols = parsedRows && parsedRows[0] ? parsedRows[0].length : 0;
+    select.replaceChildren();
 
-    // ציור תצוגה מקדימה של 3 השורות הראשונות
-    previewHeaders.innerHTML = '';
-    previewBody.innerHTML = '';
+    const skip = document.createElement('option');
+    skip.value = '-1';
+    skip.innerText = '-- דלג / לא קיים --';
+    select.appendChild(skip);
 
     for (let i = 0; i < numCols; i++) {
-        previewHeaders.innerHTML += `<th style="padding: 8px; border: 1px solid #ccc;">עמודה ${i + 1}</th>`;
+        const option = document.createElement('option');
+        option.value = String(i);
+        option.innerText = columnLabel(i);
+        select.appendChild(option);
+    }
+    if ([...select.options].some((option) => option.value === previous))
+        select.value = previous;
+}
+
+function refreshColumnLabels() {
+    [UI.mapSku, UI.mapBarcode, UI.mapBarcode2, UI.mapName].forEach(fillSelect);
+}
+
+/**
+ * @param {string[][]} data
+ */
+function renderMappingUI(data) {
+    const numCols = data[0].length;
+    UI.headerRowCheckbox.checked = true;
+    UI.headerRowCheckbox.onchange = refreshColumnLabels;
+    refreshColumnLabels();
+
+    UI.previewHeaders.replaceChildren();
+    UI.previewBody.replaceChildren();
+
+    for (let i = 0; i < numCols; i++) {
+        const th = document.createElement('th');
+        th.style.padding = '8px';
+        th.style.border = '1px solid #ccc';
+        th.innerText = `עמודה ${i + 1}`;
+        UI.previewHeaders.appendChild(th);
     }
 
-    // נציג עד 3 שורות
     const rowsToShow = Math.min(3, data.length);
     for (let i = 0; i < rowsToShow; i++) {
-        const cols = data[i];
-        let tr = '<tr>';
-        for (let j = 0; j < numCols; j++)
-            tr += `<td style="padding: 8px; border: 1px solid #eee;">${cols[j] || ''}</td>`;
-        tr += '</tr>';
-        previewBody.innerHTML += tr;
+        const tr = document.createElement('tr');
+        for (let j = 0; j < numCols; j++) {
+            const td = document.createElement('td');
+            td.style.padding = '8px';
+            td.style.border = '1px solid #eee';
+            td.innerText = data[i][j] || '';
+            tr.appendChild(td);
+        }
+        UI.previewBody.appendChild(tr);
     }
 
-    // פתיחת המודאל
     Modal.classList.remove('hidden');
 }
 
@@ -99,7 +170,7 @@ function renderMappingUI(data) {
  */
 function waitForUserSelection() {
     return new Promise((resolve) => {
-        const { mapSku, mapBarcode, mapName } = UI;
+        const { mapSku, mapBarcode, mapBarcode2, mapName } = UI;
 
         const cleanupAndClose = () => {
             UI.confirmMappingBtn.removeEventListener('click', onConfirm);
@@ -108,12 +179,18 @@ function waitForUserSelection() {
         };
 
         const onConfirm = () => {
-            resolve({
-                sku: parseInt(mapSku.value),
-                name: parseInt(mapName.value),
-                barcode: parseInt(mapBarcode.value),
-                barcode2: -1 // צריך לפתוח לו שדה גם כן
-            });
+            const cols = {
+                sku: parseInt(mapSku.value, 10),
+                name: parseInt(mapName.value, 10),
+                barcode: parseInt(mapBarcode.value, 10),
+                barcode2: parseInt(mapBarcode2.value, 10),
+            };
+            const mapped = [cols.sku, cols.name, cols.barcode, cols.barcode2].some((index) => index >= 0);
+            if (!mapped) {
+                Feedback.alert({ message: 'צריך למפות לפחות שדה אחד.' });
+                return;
+            }
+            resolve(cols);
             cleanupAndClose();
         };
 
@@ -166,15 +243,6 @@ function convertToObject(items, cols) {
 }
 
 function loadListeners() {
-    // --- מודאל אשף מיפוי קטלוג (CSV) ---
-    UI.confirmMappingBtn.whenClick(() => {
-        // בניית האובייקטים הסופיים מתוך המיפוי ושמירה לסטייט/IndexDB
-        Modal.removeClass('active');
-    });
-
-    UI.cancelMappingBtn.whenClick(() => {
-        Modal.removeClass('active');
-    });
 }
 
 export const importModal = {

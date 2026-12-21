@@ -12,6 +12,7 @@ export function createUI() {
 
         homeScreen: $('homeScreen'),
         scanScreen: $('scanScreen'),
+        catalogLoading: $('catalogLoading'),
 
         csvMappingModal: $('csvMappingModal'),
 
@@ -61,7 +62,9 @@ export function createUI() {
             // במידה ותרצה להאזין לשינויים ב-select
             mapSku: $('mapSku'),
             mapBarcode: $('mapBarcode'),
+            mapBarcode2: $('mapBarcode2'),
             mapName: $('mapName'),
+            headerRowCheckbox: $('headerRowCheckbox'),
 
             previewHeaders: $('previewHeaders'),
             previewBody: $('previewBody'),

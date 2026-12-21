@@ -3,6 +3,7 @@ type item = { sku?: string | number, name?: string, barcode?: string, barcode2?:
 type UI = {
     homeScreen: HTMLElement
     scanScreen: HTMLElement
+    catalogLoading: HTMLElement
 
     csvMappingModal: HTMLDivElement
 
@@ -39,7 +40,9 @@ type UI = {
     WIZARD_IMPORT: {
         mapSku: HTMLSelectElement
         mapBarcode: HTMLSelectElement
+        mapBarcode2: HTMLSelectElement
         mapName: HTMLSelectElement
+        headerRowCheckbox: HTMLInputElement
 
         previewHeaders: HTMLElement
         previewBody: HTMLElement

@@ -1,27 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { classifyImport, dropHeaderRow, isHeaderItem, resolveDuplicate } from '../../src/core/catalogMerge.js';
+import { classifyImport, describeDuplicateChoice, hasIdentifier, resolveDuplicate } from '../../src/core/catalogMerge.js';
 
-describe('שורת כותרת', () => {
-    it('מזהה שורת כותרת בעברית ולא מוצר שהשם שלו דומה לתווית', () => {
-        expect(isHeaderItem({ sku: 'מק"ט', name: 'שם', barcode: 'ברקוד' })).toBe(true);
-        expect(isHeaderItem({ sku: '100', name: 'שם מוצר', barcode: '729000' })).toBe(false);
+describe('מזהה בשורה', () => {
+    it('דורש ערך בשדה ממופה אחד לפחות', () => {
+        expect(hasIdentifier({ sku: '', name: '', barcode: '' })).toBe(false);
+        expect(hasIdentifier({})).toBe(false);
+        expect(hasIdentifier({ sku: '   ', name: undefined })).toBe(false);
+        expect(hasIdentifier({ name: 'חלב' })).toBe(true);
+        expect(hasIdentifier({ barcode2: '88' })).toBe(true);
+    });
+});
+
+describe('דיאלוג כפילות', () => {
+    it('מציג את המוצר בקטלוג מול השורה מהקובץ', () => {
+        const text = describeDuplicateChoice(
+            { sku: '100', name: 'ישן', barcode: '1', barcode2: '2', qty: 4 },
+            [{ sku: '100', name: 'חדש', barcode: '9', barcode2: '8' }]
+        );
+        expect(text).toContain('דלג ישאיר:');
+        expect(text).toContain('שם ישן');
+        expect(text).toContain('כמות שנספרה 4');
+        expect(text).toContain('עדכן יכתוב:');
+        expect(text).toContain('שם חדש');
+        expect(text).toContain('הכמות שנספרה נשארת.');
     });
 
-    it('מוריד רק את השורה הראשונה כשהיא כותרת', () => {
-        const { rows, headerSkipped } = dropHeaderRow([
-            { sku: 'sku', name: 'name', barcode: 'barcode' },
-            { sku: '100', name: 'חלב', barcode: '111' }
+    it('בכפילות בתוך הקובץ דלג הוא הראשונה ועדכן הוא האחרונה', () => {
+        const text = describeDuplicateChoice(null, [
+            { sku: '300', name: 'ראשון', barcode: '1' },
+            { sku: '300', name: 'אמצע', barcode: '2' },
+            { sku: '300', name: 'אחרון', barcode: '3' },
         ]);
-        expect(headerSkipped).toBe(true);
-        expect(rows).toEqual([{ sku: '100', name: 'חלב', barcode: '111' }]);
-    });
-
-    it('משאיר קובץ בלי כותרת', () => {
-        const source = [{ sku: '100', name: 'חלב', barcode: '111' }];
-        const { rows, headerSkipped } = dropHeaderRow(source);
-        expect(headerSkipped).toBe(false);
-        expect(rows).toEqual(source);
-        expect(rows).not.toBe(source);
+        expect(text.indexOf('שם ראשון')).toBeLessThan(text.indexOf('שם אחרון'));
+        expect(text).toContain('שורות האמצע לא נשמרות');
     });
 });
 
