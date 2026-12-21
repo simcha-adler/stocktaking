@@ -18,6 +18,7 @@ import { DBManager } from "./indexedDB.js";
 import { countPrefs } from "./countPrefs.js";
 import { classifyImport, describeDuplicateChoice, hasIdentifier, resolveDuplicate, skuKey } from "./catalogMerge.js";
 import { createInternalSku } from "./skuId.js";
+import { matchItemsByName } from "./nameSearch.js";
 
 /**@type {Map<string | number, item>} */
 let catalog = new Map();
@@ -256,19 +257,13 @@ async function set(item, toIndexed = false) {
 }
 
 /**
- * חיפוש מוצרים לפי שם (תומך בחיפוש חלקי)
+ * חיפוש מוצרים לפי שם. האותיות ברצף אחרי נרמול. התאמה מלאה קודמת, אחר כך תחילית.
  * @param {string} query 
  * @returns {item[]}
  */
 function searchByName(query) {
-    if (!query || query.trim().length < 3) return [];
-
-    const normalizedQuery = query.toLowerCase();
-
     // רצים על המערך הראשי - זה מהיר מספיק ב-JS גם ל-20,000 פריטים
-    return Array.from(catalog.values()).filter(item =>
-        item.name && item.name.toLowerCase().includes(normalizedQuery)
-    );
+    return matchItemsByName(getAll(), query);
 }
 
 /**@returns {item[]} */

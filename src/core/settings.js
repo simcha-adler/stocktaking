@@ -3,16 +3,14 @@
 import { Feedback } from '@simcha-adler/feedback-ui';
 import { countPrefs } from './countPrefs.js';
 
-/** @type {{ warnOnDoubleScan: boolean, maxTableSize: number, continuousMode: boolean }} */
+/** @type {{ maxTableSize: number, continuousMode: boolean }} */
 const defaultSettings = {
-    warnOnDoubleScan: false,
     maxTableSize: 5,
     continuousMode: false
 };
 
 /** @type {Record<keyof typeof defaultSettings, { label: string, type: 'checkbox' | 'number', min?: number }>} */
 const designSettings = {
-    warnOnDoubleScan: { label: 'התראה בתיקוף כפול', type: 'checkbox' },
     maxTableSize: { label: 'הצג מספר פעולות אחרונות', type: 'number', min: 1 },
     continuousMode: { label: 'מצב תיקוף רציף', type: 'checkbox' }
 };
@@ -20,11 +18,27 @@ const designSettings = {
 /** @type {Record<keyof typeof defaultSettings, boolean | number>} */
 let settings = { ...defaultSettings };
 
+/**
+ * רק המפתחות המוכרים. מפתח ישן (כמו התראת סריקה כפולה) נזרק בשמירה הבאה.
+ * @param {unknown} parsed
+ * @returns {Record<keyof typeof defaultSettings, boolean | number>}
+ */
+function knownSettings(parsed) {
+    /** @type {Record<keyof typeof defaultSettings, boolean | number>} */
+    const next = { ...defaultSettings };
+    if (!parsed || typeof parsed !== 'object') return next;
+    const source = /** @type {Record<string, unknown>} */ (parsed);
+    for (const key of /** @type {(keyof typeof defaultSettings)[]} */ (Object.keys(defaultSettings))) {
+        if (key in source)
+            next[key] = /** @type {boolean | number} */ (source[key]);
+    }
+    return next;
+}
+
 function init() {
     const saved = localStorage.getItem('inventory_settings');
     if (saved) {
-        const parsed = JSON.parse(saved);
-        settings = { ...defaultSettings, ...parsed };
+        settings = knownSettings(JSON.parse(saved));
         apply();
         saveToLocalStorage();
     } else {

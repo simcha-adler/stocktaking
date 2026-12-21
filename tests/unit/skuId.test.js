@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
     INTERNAL_SKU_PREFIX,
+    barcodeForDisplay,
     createInternalSku,
     isInternalSku,
+    productChoiceLabel,
     productLabel,
     skuForExport,
     unknownAlertOn
@@ -41,6 +43,29 @@ describe('מק"ט פנימי', () => {
         expect(skuForExport(100)).toBe('100');
         expect(skuForExport(null)).toBe('');
         expect(skuForExport('')).toBe('');
+    });
+});
+
+describe('ברקוד להצגה', () => {
+    it('שדה אחד: barcode, ואם הוא ריק אז barcode2', () => {
+        expect(barcodeForDisplay({ barcode: '111', barcode2: '222' })).toBe('111');
+        expect(barcodeForDisplay({ barcode: '', barcode2: '222' })).toBe('222');
+        expect(barcodeForDisplay({ barcode2: '222' })).toBe('222');
+        expect(barcodeForDisplay({})).toBe('');
+    });
+});
+
+describe('שורת בחירת מוצר', () => {
+    const internal = `${INTERNAL_SKU_PREFIX}ABC123`;
+
+    it('מציגה שם, ברקוד ומק"ט של הקופה, בלי מק"ט פנימי', () => {
+        expect(productChoiceLabel({ name: 'חלב', sku: '100', barcode: '729' }))
+            .toBe('חלב · ברקוד 729 · מק"ט 100');
+        expect(productChoiceLabel({ name: 'חלב', sku: internal, barcode: '729' }))
+            .toBe('חלב · ברקוד 729');
+        expect(productChoiceLabel({ sku: internal })).toBe('ללא שם');
+        expect(productChoiceLabel({ name: 'חלב', barcode: '111', barcode2: '222' }))
+            .toBe('חלב · ברקוד 111 / 222');
     });
 });
 

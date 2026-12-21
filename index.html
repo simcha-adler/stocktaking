@@ -65,7 +65,7 @@
                 <button id="startScanBtn" class="btn-main-action">
                     <div class="pulse-ring"></div>
                     <span style="font-size: 3rem;">🚀</span>
-                    <span id="startScanLabel">התחל ספירה</span>
+                    <span id="startScanLabel">המשך בספירה</span>
                 </button>
             </div>
 
@@ -102,14 +102,23 @@
                 <div class="card col">
                     <div class="grid-form">
                         <label for="barcodeInput">סרוק ברקוד</label>
-                        <input type="text" id="barcodeInput" autocomplete="off" autofocus placeholder="המתן לסריקה...">
+                        <div class="barcode-field">
+                            <input type="text" id="barcodeInput" autocomplete="off" autofocus placeholder="המתן לסריקה...">
+                            <p id="emptyItemHint" class="field-hint hidden">אין שום מידע על הפריט</p>
+                        </div>
 
                         <label for="nameInput">שם פריט</label>
-                        <input type="text" id="nameInput">
+                        <div class="name-field">
+                            <input type="text" id="nameInput" autocomplete="off">
+                            <ul id="nameSuggest" class="name-suggest hidden" role="listbox"></ul>
+                            <p id="nameEmptyHint" class="field-hint hidden">לא נמצא פריט כזה</p>
+                        </div>
 
                         <label for="qtyInput">כמות להוספה</label>
                         <input type="number" id="qtyInput" value="1" min="1">
                     </div>
+
+                    <p id="missingProductHint" class="missing-product hidden">לא הוזן מוצר</p>
 
                     <div class="flex" style="margin-top: 16px;">
                         <button class="btn" id="addBtn" style="flex: 1;">הוסף למלאי</button>

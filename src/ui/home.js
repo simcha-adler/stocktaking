@@ -102,7 +102,7 @@ function updateHomeUI() {
 
     const startLabel = $('startScanLabel');
     if (startLabel)
-        startLabel.textContent = countSession.hasCountData() ? 'התחל ספירה' : 'ספירה חדשה';
+        startLabel.textContent = countSession.hasCountData() ? 'המשך בספירה' : 'ספירה חדשה';
 }
 
 

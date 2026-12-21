@@ -28,7 +28,11 @@ type UI = {
         endScanBtn: HTMLButtonElement
         closeCountBtn: HTMLButtonElement
         barcodeInput: HTMLInputElement
+        emptyItemHint: HTMLParagraphElement
         nameInput: HTMLInputElement
+        nameSuggest: HTMLUListElement
+        nameEmptyHint: HTMLParagraphElement
+        missingProductHint: HTMLParagraphElement
         qtyInput: HTMLInputElement
         addBtn: HTMLButtonElement
         saveToFile: HTMLButtonElement

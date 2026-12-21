@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyQty } from '../../src/core/countMath.js';
+import { applyQty, classifyQtyInput } from '../../src/core/countMath.js';
 
 describe('עדכון כמות', () => {
     it('הוספה מצטברת', () => {
@@ -12,5 +12,21 @@ describe('עדכון כמות', () => {
 
     it('כמות חסרה נחשבת 0', () => {
         expect(applyQty(undefined, 1, false).newQty).toBe(1);
+    });
+});
+
+describe('שער כמות לפני כתיבה', () => {
+    it('שלילי דורש אישור, בהוספה ובדריסה', () => {
+        expect(classifyQtyInput(-1, false)).toBe('confirm-negative');
+        expect(classifyQtyInput(-1, true)).toBe('confirm-negative');
+    });
+
+    it('אפס בהוספה לא נכתב, אפס בדריסה ממשיך', () => {
+        expect(classifyQtyInput(0, false)).toBe('ignore');
+        expect(classifyQtyInput(0, true)).toBe('continue');
+    });
+
+    it('כמות חיובית ממשיכה', () => {
+        expect(classifyQtyInput(2, false)).toBe('continue');
     });
 });

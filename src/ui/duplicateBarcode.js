@@ -1,15 +1,17 @@
 import { Feedback } from '@simcha-adler/feedback-ui';
+import { productChoiceLabel } from '../core/skuId.js';
 
 /**
  * @param {item[]} items
+ * @param {'barcode' | 'name'} [kind='barcode']
  * @returns {Promise<item | undefined>}
  */
-async function duplicateManager(items) {
+async function duplicateManager(items, kind = 'barcode') {
     const picked = await Feedback.menu({
-        title: 'ברקוד משותף לכמה מוצרים',
+        title: kind === 'name' ? 'כמה מוצרים מתאימים לשם' : 'ברקוד משותף לכמה מוצרים',
         message: 'בחר את המוצר הנכון:',
         buttons: items.map((item) => ({
-            text: `${item.name || 'ללא שם'} · מק"ט ${item.sku}`,
+            text: productChoiceLabel(item),
             value: item,
             theme: 'primary',
         })),

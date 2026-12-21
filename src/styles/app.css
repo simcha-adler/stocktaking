@@ -69,6 +69,23 @@
    }
 }
 
+.missing-product {
+   margin: 12px 0 0;
+   color: var(--ui-danger, #b91c1c);
+   font-size: 14px;
+}
+
+.barcode-field,
+.name-field {
+   position: relative;
+}
+
+.field-hint {
+   margin: 6px 0 0;
+   color: var(--ui-danger, #b91c1c);
+   font-size: 14px;
+}
+
 #homeScreen {
    position: relative;
 }
@@ -104,6 +121,32 @@
    to {
       transform: rotate(360deg);
    }
+}
+
+.name-suggest {
+   position: absolute;
+   inset-inline: 0;
+   top: 100%;
+   z-index: 20;
+   margin: 4px 0 0;
+   padding: 0;
+   list-style: none;
+   max-height: 220px;
+   overflow: auto;
+   background: white;
+   border: 1px solid var(--ui-border);
+   border-radius: 8px;
+   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.name-suggest li {
+   padding: 8px 12px;
+   cursor: pointer;
+}
+
+.name-suggest li.active,
+.name-suggest li:hover {
+   background: var(--ui-bg);
 }
 
 /* --- אנימציית שורה חדשה בטבלה --- */

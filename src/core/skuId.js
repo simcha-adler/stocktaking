@@ -28,6 +28,31 @@ export function skuForExport(sku) {
 }
 
 /**
+ * ברקוד להצגה בשדה היחיד: barcode, ואם הוא ריק אז barcode2.
+ * @param {{ barcode?: string, barcode2?: string }} item
+ */
+export function barcodeForDisplay(item) {
+    const barcode = item.barcode == null ? '' : String(item.barcode).trim();
+    if (barcode) return barcode;
+    return item.barcode2 == null ? '' : String(item.barcode2).trim();
+}
+
+/**
+ * שורת בחירה: שם, ברקוד, ומק"ט של הקופה. מק"ט פנימי לא מוצג.
+ * @param {{ name?: string, sku?: string | number, barcode?: string, barcode2?: string }} item
+ */
+export function productChoiceLabel(item) {
+    const parts = [item.name && String(item.name).trim() ? String(item.name).trim() : 'ללא שם'];
+    const barcode = barcodeForDisplay(item);
+    const barcode2 = item.barcode2 == null ? '' : String(item.barcode2).trim();
+    if (barcode && barcode2 && barcode2 !== barcode) parts.push(`ברקוד ${barcode} / ${barcode2}`);
+    else if (barcode) parts.push(`ברקוד ${barcode}`);
+    const sku = skuForExport(item.sku);
+    if (sku) parts.push(`מק"ט ${sku}`);
+    return parts.join(' · ');
+}
+
+/**
  * תווית בודדת: שם, אחרת מק"ט של הקופה, אחרת ברקוד.
  * @param {{ name?: string, sku?: string | number, barcode?: string }} item
  */

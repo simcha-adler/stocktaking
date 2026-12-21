@@ -1,6 +1,7 @@
 
 import { Settings } from "../core/settings.js";
-import { actions } from "../core/actions.js";
+import { classifyQtyInput } from "../core/countMath.js";
+import { actions, EMPTY_ITEM_FORM } from "../core/actions.js";
 import { UI as primaryUI } from "../UI.js";
 import { Catalog } from "../core/catalog.js";
 import { actionLog } from "../core/actionLog.js";
@@ -8,11 +9,16 @@ import { Feedback } from '@simcha-adler/feedback-ui';
 import { Sounder } from "../services/sounds.js";
 import { closeAndReset } from "./sessionActions.js";
 import { Modals } from "./modalsManager.js";
+import { barcodeForDisplay, productChoiceLabel } from "../core/skuId.js";
 const Modal = primaryUI.scanScreen;
 const UI = primaryUI.COUNTER;
 
 /** @type {string | number | null} */
 let sku = null;
+
+/** @type {item[]} */
+let suggestItems = [];
+let suggestIndex = -1;
 
 function loadListeners() {
     UI.openEditBtn.whenClick(() => {
@@ -28,34 +34,82 @@ function loadListeners() {
 
     // פעולות קלט בשדות
 
+    UI.barcodeInput.when('input', () => {
+        forgetSelection('barcode');
+    });
+
     UI.barcodeInput.when('keydown', async (e) => {
         if (e.key === 'Enter') {
+            e.preventDefault();
             const barcode = UI.barcodeInput.value.trim();
             if (!barcode) return;
 
             const item = await actions.getItem(barcode);
-            if (!item) return;
+            if (item === EMPTY_ITEM_FORM) {
+                showEmptyItemHint();
+                UI.barcodeInput.focus();
+                return;
+            }
+            if (!item) {
+                UI.barcodeInput.focus();
+                return;
+            }
 
             if (Settings.get('continuousMode') === true) {
                 add1ToInventory(item);
-                itemUpdated(item, false)
+                itemUpdated(item, false, barcode)
             } else {
-                itemUpdated(item)
+                itemUpdated(item, true, barcode)
             }
         }
     });
 
     UI.nameInput.when('keydown', async (e) => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            if (!suggestItems.length) return;
+            e.preventDefault();
+            const delta = e.key === 'ArrowDown' ? 1 : -1;
+            suggestIndex = (suggestIndex + delta + suggestItems.length) % suggestItems.length;
+            paintSuggest();
+            return;
+        }
+        if (e.key === 'Escape') {
+            hideSuggest();
+            return;
+        }
         if (e.key === 'Enter') {
+            if (suggestItems.length && suggestIndex >= 0) {
+                e.preventDefault();
+                itemUpdated(suggestItems[suggestIndex]);
+                return;
+            }
             const name = UI.nameInput.value.trim();
+            if (!name) return;
             const item = await actions.getItemByName(name);
-            if (item)
+            hideSuggest();
+            if (item && item !== EMPTY_ITEM_FORM)
                 itemUpdated(item);
+            else
+                UI.nameInput.focus();
         }
     });
 
     UI.nameInput.when('input', () => {
-        // כאן אמור להיפתח תפריט השלמה אוטומטית
+        forgetSelection('name');
+        const name = UI.nameInput.value.trim();
+        if (name.length < 3) {
+            hideSuggest();
+            hideNameEmptyHint();
+            return;
+        }
+        const matches = Catalog.searchByName(name);
+        showSuggest(matches);
+        if (matches.length) hideNameEmptyHint();
+        else showNameEmptyHint();
+    });
+
+    UI.nameInput.when('blur', () => {
+        hideSuggest();
     });
 
 
@@ -73,6 +127,7 @@ function loadListeners() {
     UI.undoBtn.whenClick(() => {
         undoLast();
     });
+
 
     UI.closeCountBtn.whenClick(() => {
         closeAndReset();
@@ -102,14 +157,61 @@ async function undoLast() {
     resetMainInputs();
 }
 
+
+/**
+ * «הוסף» ו«עדכון ידני»: מוצר בזיכרון, אחרת כמו Enter על הברקוד, אחרת כמו Enter על השם.
+ * @returns {Promise<item | null>}
+ */
+async function itemForAdd() {
+    const typedBarcode = UI.barcodeInput.value.trim();
+    const typedName = UI.nameInput.value.trim();
+    const selected = sku != null ? Catalog.get(sku) : undefined;
+
+    if (selected) return selected;
+
+    /** @type {item | null | undefined | void | typeof EMPTY_ITEM_FORM} */
+    let item;
+    if (typedBarcode)
+        item = await actions.getItem(typedBarcode);
+    else if (typedName)
+        item = await actions.getItemByName(typedName);
+    else
+        return null;
+
+    if (item === EMPTY_ITEM_FORM) {
+        showEmptyItemHint();
+        UI.barcodeInput.focus();
+        return null;
+    }
+    if (!item || item.sku == null) return null;
+    fillSelectedProduct(item, typedBarcode);
+    return item;
+}
+
 // --- לוגיקה ראשית: הוספה מצטברת ---
 async function addInventory(overwrite = false) {
     const qty = parseInt(UI.qtyInput.value, 10);
-
-    if (!sku) return UI.barcodeInput.focus();
     if (isNaN(qty)) return UI.qtyInput.focus();
 
-    if (qty <= 0) {
+    // לפני זיהוי: אפס בהוספה לא יוצר מוצר ולא נכתב לגיבוי
+    if (classifyQtyInput(qty, overwrite) === 'ignore') return UI.qtyInput.focus();
+
+    const item = await itemForAdd();
+    if (!item) {
+        const typedBarcode = UI.barcodeInput.value.trim();
+        const typedName = UI.nameInput.value.trim();
+        if (!typedBarcode && !typedName) {
+            showMissingProduct();
+            UI.barcodeInput.focus();
+        } else if (!typedBarcode)
+            UI.nameInput.focus();
+        else
+            UI.barcodeInput.focus();
+        return;
+    }
+    hideMissingProduct();
+
+    if (classifyQtyInput(qty, overwrite) === 'confirm-negative') {
         const updateMinus = await Feedback.confirm({
             message: "כמות שלילית! לאשר?",
             confirmBtn: { text: 'כן. תאשר.', theme: 'primary' },
@@ -117,8 +219,6 @@ async function addInventory(overwrite = false) {
         });
         if (!updateMinus) return cancelCounting();
     }
-
-    const item = Catalog.get(sku);
 
     // במקרה של דריסה, וודא שאכן זו כוונת הלקוח
     if (overwrite && !await Feedback.confirm({
@@ -145,20 +245,115 @@ function resetMainInputs() {
     UI.nameInput.value = '';
     UI.qtyInput.value = '1';
     sku = null;
+    hideSuggest();
+    hideMissingProduct();
+    hideEmptyItemHint();
+    hideNameEmptyHint();
     UI.barcodeInput.focus();
 }
 
-/** @param {item | null | undefined | void} item */
-function itemUpdated(item, nextToQty = true) {
-    if (!item) return;
+/**
+ * הקלדה בשדה אחד מבטלת את הבחירה ומוחקת את השדה השני.
+ * מילוי תוכנה של השדות לא עובר כאן.
+ * @param {'barcode' | 'name'} keep
+ */
+function forgetSelection(keep) {
+    sku = null;
+    if (keep !== 'barcode') UI.barcodeInput.value = '';
+    if (keep !== 'name') UI.nameInput.value = '';
+    hideSuggest();
+    hideMissingProduct();
+    hideEmptyItemHint();
+    hideNameEmptyHint();
+}
+
+function showMissingProduct() {
+    UI.missingProductHint.classList.remove('hidden');
+}
+
+function hideMissingProduct() {
+    UI.missingProductHint.classList.add('hidden');
+}
+
+function showEmptyItemHint() {
+    UI.emptyItemHint.classList.remove('hidden');
+}
+
+function hideEmptyItemHint() {
+    UI.emptyItemHint.classList.add('hidden');
+}
+
+function showNameEmptyHint() {
+    UI.nameEmptyHint.classList.remove('hidden');
+}
+
+function hideNameEmptyHint() {
+    UI.nameEmptyHint.classList.add('hidden');
+}
+
+/**
+ * ממלא את שדות המוצר שנבחר. כל בחירה עוברת כאן.
+ * @param {item} item
+ * @param {string} [barcodeShown] הברקוד ששימש לזיהוי, אם היה
+ */
+function fillSelectedProduct(item, barcodeShown) {
     sku = item.sku ?? null;
-    UI.barcodeInput.value = item.barcode || '';
+    const typed = barcodeShown == null ? '' : barcodeShown.trim();
+    UI.barcodeInput.value = typed || barcodeForDisplay(item);
     UI.nameInput.value = item.name || '';
+    hideSuggest();
+    hideMissingProduct();
+    hideEmptyItemHint();
+    hideNameEmptyHint();
+}
+
+/**
+ * @param {item | null | undefined | void} item
+ * @param {boolean} [nextToQty]
+ * @param {string} [barcodeShown]
+ */
+function itemUpdated(item, nextToQty = true, barcodeShown) {
+    if (!item) return;
+    fillSelectedProduct(item, barcodeShown);
     UI.qtyInput.value = '1';
     if (nextToQty) {
         UI.qtyInput.focus();
         UI.qtyInput.select();
     }
+}
+
+/** @param {item[]} items */
+function showSuggest(items) {
+    suggestItems = items;
+    suggestIndex = items.length ? 0 : -1;
+    paintSuggest();
+}
+
+function hideSuggest() {
+    suggestItems = [];
+    suggestIndex = -1;
+    UI.nameSuggest.replaceChildren();
+    UI.nameSuggest.classList.add('hidden');
+}
+
+function paintSuggest() {
+    UI.nameSuggest.replaceChildren();
+    if (!suggestItems.length) {
+        UI.nameSuggest.classList.add('hidden');
+        return;
+    }
+    suggestItems.forEach((item, index) => {
+        const row = document.createElement('li');
+        row.setAttribute('role', 'option');
+        row.textContent = productChoiceLabel(item);
+        if (index === suggestIndex) row.classList.add('active');
+        row.addEventListener('mousedown', (event) => {
+            event.preventDefault();
+            itemUpdated(item);
+        });
+        UI.nameSuggest.appendChild(row);
+    });
+    UI.nameSuggest.classList.remove('hidden');
 }
 
 function cancelCounting() {

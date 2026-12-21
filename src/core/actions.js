@@ -1,4 +1,3 @@
-
 import { Feedback } from '@simcha-adler/feedback-ui';
 import { logger } from "./logger.js";
 import { Sounder } from "../services/sounds.js";
@@ -12,6 +11,9 @@ import { applyQty } from "./countMath.js";
 import { planUndo, undoEffect } from "./undoLog.js";
 import { countPrefs } from "./countPrefs.js";
 import { createInternalSku, productLabel } from "./skuId.js";
+
+/** טופס יצירה אושר בלי מק"ט, ברקוד ושם. */
+export const EMPTY_ITEM_FORM = 'empty-item-form';
 
 
 /**
@@ -110,13 +112,13 @@ async function undoLast() {
 
 /**
  * טיפול ברשימת פריטים כאשר דרוש פריט מסויים.
- * @param {{ items?: item[], barcode?: string, toAdd?: boolean }} data
- * @returns {Promise<item | null | undefined | void>}
+ * @param {{ items?: item[], barcode?: string, toAdd?: boolean, kind?: 'barcode' | 'name' }} data
+ * @returns {Promise<item | null | undefined | void | typeof EMPTY_ITEM_FORM>}
  */
-async function getSpecItem({ items, barcode, toAdd = true }) {
-    /** @type {item | null | undefined} */
+async function getSpecItem({ items, barcode, toAdd = true, kind = 'barcode' }) {
+    /** @type {item | null | undefined | typeof EMPTY_ITEM_FORM} */
     let item;
-    if (!items) {
+    if (!items || items.length === 0) {
         if (toAdd && barcode && !countPrefs.alertOn())
             item = await createGeneratedItem(barcode);
         else if (toAdd) {
@@ -124,54 +126,98 @@ async function getSpecItem({ items, barcode, toAdd = true }) {
             item = await createItem(barcode ?? '');
         } else {
             Sounder.error();
-            return await Feedback.alert({ message: 'פריט לא קיים' })
+            return await Feedback.alert({ message: 'לא נמצא פריט כזה' })
         }
     } else if (items.length > 1) {
         Sounder.warning();
-        item = await Modals.duplicate.go(items);
+        item = await Modals.duplicate.go(items, kind);
     } else
         item = items[0];
     return item
 }
 
 
-/** @param {string} barcode */
+/**
+ * @param {string} barcode
+ * @returns {Promise<item | null | undefined | void | typeof EMPTY_ITEM_FORM>}
+ */
 async function getItem(barcode) {
     const items = Catalog.getByBarcode(barcode);
     const item = await getSpecItem({ items, barcode })
     return item;
 }
 
-/** @param {string} name */
+/**
+ * @param {string} name
+ * @returns {Promise<item | null | undefined | void | typeof EMPTY_ITEM_FORM>}
+ */
 async function getItemByName(name) {
     const items = Catalog.searchByName(name);
-    const item = await getSpecItem({ items, barcode: '', toAdd: false })
+    const item = await getSpecItem({ items, barcode: '', toAdd: false, kind: 'name' })
     return item;
+}
+
+/**
+ * בטופס היצירה Enter יורד לשדה הבא, ובשדה האחרון מעביר ל«הוסף».
+ * Feedback שולח את הטופס ב-Enter, ואין לו אפשרות לשנות את זה.
+ * @returns {() => void}
+ */
+function armCreateFormEnter() {
+    /** @param {KeyboardEvent} e */
+    const onKey = (e) => {
+        if (e.key !== 'Enter') return;
+        const target = e.target;
+        if (!(target instanceof HTMLElement)) return;
+        const form = target.closest('#fb-dynamic-form');
+        if (!(form instanceof HTMLFormElement)) return;
+        if (target instanceof HTMLButtonElement) return;
+        if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement))
+            return;
+
+        e.preventDefault();
+        if (e.repeat) return;
+
+        const fields = [...form.querySelectorAll('input, select, textarea')].filter((el) => {
+            return (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)
+                && !el.disabled;
+        });
+        const index = fields.findIndex((el) => el === target);
+        const next = index >= 0 ? fields[index + 1] : undefined;
+        if (next instanceof HTMLElement) {
+            next.focus();
+            return;
+        }
+        const submit = form.querySelector('button[type="submit"]');
+        if (submit instanceof HTMLElement) submit.focus();
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
 }
 
 /**
  * אחראי על כל תהליך יצירת פריט חדש
  * @param {string} barcode 
- * @returns {Promise<item | null>}
+ * @returns {Promise<item | null | typeof EMPTY_ITEM_FORM>}
  */
 async function createItem(barcode = '') {
-    const item = /** @type {item | null} */ (await Feedback.form({
-        title: 'הברקוד לא נמצא בקטלוג',
-        confirmBtn: 'הוסף',
-        fields: [
-            { label: 'מק"ט', name: 'sku' },
-            { label: 'ברקוד', name: 'barcode', default: barcode },
-            { label: 'שם המוצר', name: 'name' }
-        ]
-    }));
-
-    if (!item) {
-        Sounder.warning();
-        return null;
+    const stopEnter = armCreateFormEnter();
+    /** @type {item | null} */
+    let item;
+    try {
+        item = /** @type {item | null} */ await Feedback.form({
+            title: 'הברקוד לא נמצא בקטלוג',
+            confirmBtn: 'הוסף',
+            fields: [
+                { label: 'מק"ט', name: 'sku' },
+                { label: 'ברקוד', name: 'barcode', default: barcode },
+                { label: 'שם המוצר', name: 'name' }
+            ]
+        });
+    } finally {
+        stopEnter();
     }
 
-    if (!item.sku && !item.barcode && !item.name) { // אין אפשרות זיהוי
-        Feedback.toast.error('אין שום מידע על הפריט. הוספת הפריט בוטלה.')
+    if (!item) {
         Sounder.warning();
         return null;
     }
@@ -181,7 +227,12 @@ async function createItem(barcode = '') {
     if (typeof item.barcode === 'string') item.barcode = item.barcode.trim();
     if (typeof item.barcode2 === 'string') item.barcode2 = item.barcode2.trim();
 
-    return rememberNewItem(item);
+    if (!item.sku && !item.barcode && !item.name) {
+        Sounder.warning();
+        return EMPTY_ITEM_FORM;
+    }
+
+    return rememberNewItem(item, true);
 }
 
 /**
@@ -193,17 +244,21 @@ async function createGeneratedItem(barcode) {
         sku: createInternalSku((id) => Catalog.get(id) != null),
         barcode,
         name: ''
-    });
+    }, false);
 }
 
-/** @param {item} item */
-async function rememberNewItem(item) {
+/**
+ * @param {item} item
+ * @param {boolean} announce טוסט רק אחרי יצירה מהטופס
+ */
+async function rememberNewItem(item, announce) {
     const saved = await Catalog.set(item, true);
     if (!saved) return null;
 
     logger.addRow({ action: "NEW_ITEM", sku: item.sku, barcode: item.barcode, itemName: item.name })
     statistic.catalogUpdated();
-    Feedback.toast.success(`המוצר "${productLabel(item)}" נוסף בהצלחה למערכת!`)
+    if (announce)
+        Feedback.toast.success(`המוצר "${productLabel(item)}" נוסף בהצלחה למערכת!`)
     return item;
 }
 
