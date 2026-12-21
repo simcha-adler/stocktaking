@@ -128,18 +128,24 @@ function loadListeners() {
         undoLast();
     });
 
+    UI.redoBtn.whenClick(() => {
+        redoLast();
+    });
 
     UI.closeCountBtn.whenClick(() => {
         closeAndReset();
     });
 
     document.when('keydown', (e) => {
-        if (!(e.ctrlKey || e.metaKey) || String(e.key).toLowerCase() !== 'z') return;
+        if (!(e.ctrlKey || e.metaKey)) return;
+        const key = String(e.key).toLowerCase();
+        if (key !== 'z' && key !== 'y') return;
         if (!Modal.classList.contains('active')) return;
         const tag = document.activeElement && document.activeElement.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA') return;
         e.preventDefault();
-        undoLast();
+        if (key === 'y') redoLast();
+        else undoLast();
     });
 }
 
@@ -157,6 +163,11 @@ async function undoLast() {
     resetMainInputs();
 }
 
+async function redoLast() {
+    await actions.redoLast();
+    renderTable();
+    resetMainInputs();
+}
 
 /**
  * «הוסף» ו«עדכון ידני»: מוצר בזיכרון, אחרת כמו Enter על הברקוד, אחרת כמו Enter על השם.

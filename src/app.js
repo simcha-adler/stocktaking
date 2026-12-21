@@ -48,10 +48,10 @@ document.when('DOMContentLoaded', async () => {
     // קריאה ראשונית בהפעלת האפליקציה:
     await DBManager.init();
     await countSession.ensureMeta();
-    await logger.syncBackupStatus();
     await Catalog.loadFromDB();
     await countPrefs.load(Catalog.length());
     await inventory.loadFromDB();
+    await logger.syncBackupStatus();
     Modals.homeScreen.refresh();
     Settings.init();
     await actionLog.loadFromDB();

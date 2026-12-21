@@ -1,11 +1,10 @@
 import { UI } from './UI.js';
 
 /**
- * @typedef {'none' | 'pending' | 'live' | 'failed'} BackupStatus
- * none — אין קובץ מחובר.
- * pending — יש handle שמור, ואין הרשאת כתיבה בסשן הזה.
+ * @typedef {'off' | 'blocked' | 'live'} BackupStatus
+ * off — המשתמש יודע שהגיבוי לא פעיל.
+ * blocked — המשתמש מצפה לגיבוי, והכתיבה לא זמינה עד שיבחר.
  * live — כותבים לקובץ.
- * failed — הכתיבה האחרונה נכשלה, או שספירה נרשמה בזמן שהקובץ עדיין ממתין להרשאה.
  */
 
 /**
@@ -15,15 +14,14 @@ import { UI } from './UI.js';
 
 /** @type {AppState} */
 const state = {
-    backup: 'none',
+    backup: 'off',
 };
 
 /** @type {Record<BackupStatus, { label: string, tag: string }>} */
 const backupView = {
-    none: { label: '☁️ חבר גיבוי חי', tag: 'warning' },
-    pending: { label: '☁️ גיבוי ממתין לחיבור', tag: 'warning' },
+    off: { label: '☁️ חבר גיבוי חי', tag: 'warning' },
+    blocked: { label: '⚠️ הגיבוי לא פעיל — חבר שוב', tag: 'danger' },
     live: { label: '✅ גיבוי מחובר', tag: 'success' },
-    failed: { label: '⚠️ הגיבוי נכשל — חבר שוב', tag: 'danger' },
 };
 
 const handlers = {

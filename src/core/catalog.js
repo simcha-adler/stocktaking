@@ -276,6 +276,20 @@ function clear() {
     barcodeIndex.clear();
 }
 
+/**
+ * כתיבה לשחזור. בלי דיאלוג מזהה כפול, גם אם המק"ט כבר קיים.
+ * @param {item} item
+ */
+function putRestored(item) {
+    const sku = skuKey(item.sku);
+    if (!sku) return;
+    const previous = catalog.get(sku);
+    if (previous) _removeItemFromIndex(previous);
+    item.sku = sku;
+    catalog.set(sku, item);
+    _addItemToIndex(item);
+}
+
 export const Catalog = {
     load,
     loadFromDB,
@@ -283,6 +297,7 @@ export const Catalog = {
     get: (/**@type {String | Number} */ sku) => catalog.get(sku),
     getByBarcode,
     set,
+    putRestored,
     searchByName,
     getAll,
     isEmpty: () => catalog.size === 0,

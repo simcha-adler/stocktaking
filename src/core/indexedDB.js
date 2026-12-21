@@ -155,6 +155,24 @@ export const DBManager = {
         });
     },
 
+    /**
+     * אחרי שחזור: מעדכן מוצרים, מחליף את רשימת הנספרים, ומאמץ את מזהה הספירה.
+     * @param {{ items: item[], countedSkus: string[], countId: string, startedAt: number }} data
+     */
+    saveRestore(data) {
+        return writeTx(['catalog', 'counts', 'undo', 'system'], (tx) => {
+            const catalogStore = tx.objectStore('catalog');
+            for (const item of data.items) catalogStore.put(item);
+            const counts = tx.objectStore('counts');
+            counts.clear();
+            for (const sku of data.countedSkus) counts.put(null, sku);
+            tx.objectStore('undo').put([], 'entries');
+            const system = tx.objectStore('system');
+            system.put(data.countId, 'countId');
+            system.put(data.startedAt, 'startedAt');
+        });
+    },
+
     /** @param {import('./undoLog.js').UndoEntry[]} log */
     saveUndoLog(log) {
         return writeTx(['undo'], (tx) => {
@@ -208,7 +226,10 @@ export const DBManager = {
 
     forgetHandle() {
         return writeTx(['system'], (tx) => {
-            tx.objectStore('system').delete('backup_file_handle');
+            const system = tx.objectStore('system');
+            system.delete('backup_file_handle');
+            system.delete('backupActive');
+            system.delete('backupDirty');
         });
     },
 
@@ -268,6 +289,8 @@ export const DBManager = {
             system.put(data.countId, 'countId');
             system.put(data.startedAt, 'startedAt');
             system.delete('backup_file_handle');
+            system.delete('backupActive');
+            system.delete('backupDirty');
             system.delete('unknownProductAlert');
             if (data.clearCatalog) system.delete('catalogFromFile');
         });

@@ -79,7 +79,8 @@ export const countSession = {
         countPrefs.noteSessionReset({ keepCatalog });
         inventory.clear();
         actionLog.replace([]);
-        logger.detach();
+        actionLog.clearRedo();
+        await logger.detach();
         statistic.init();
         return meta;
     }

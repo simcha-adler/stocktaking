@@ -4,6 +4,8 @@ import { pushEntry } from './undoLog.js';
 
 /** @type {import('./undoLog.js').UndoEntry[]} */
 let log = [];
+/** @type {import('./undoLog.js').UndoEntry[]} */
+let redo = [];
 
 export const actionLog = {
     /** @param {import('./undoLog.js').UndoEntry} entry */
@@ -16,6 +18,19 @@ export const actionLog = {
     /** @param {import('./undoLog.js').UndoEntry[]} next */
     replace(next) {
         log = next.slice();
+    },
+
+    /** @param {import('./undoLog.js').UndoEntry} entry */
+    pushRedo(entry) {
+        redo.push(entry);
+    },
+
+    popRedo() {
+        return redo.pop() ?? null;
+    },
+
+    clearRedo() {
+        redo = [];
     },
 
     get() {

@@ -5,8 +5,13 @@ import { countSession } from '../core/countSession.js';
 import { logger } from '../core/logger.js';
 import { csv } from '../services/csv.js';
 import { exportToExcel } from '../services/excel.js';
+import { alertRestoreResult, restoreFromBackup } from '../services/restore.js';
+import { Catalog } from '../core/catalog.js';
+import { actionLog } from '../core/actionLog.js';
+import { statistic } from '../core/statistics.js';
 import { Modals } from './modalsManager.js';
 import { renderTable, resetCountingForm } from './counter.js';
+import { alertSaveFailed } from '../core/persistAlert.js';
 
 const UI = primaryUI.HOME;
 
@@ -147,4 +152,58 @@ export async function closeAndReset() {
 
     returnHome();
     Feedback.toast.success('הספירה נסגרה. קובץ הגיבוי נותק ונשאר במחשב.');
+}
+
+/** שחזור מקובץ גיבוי. אם יש ספירה, קודם אזהרה ואיפוס שמשאיר קטלוג. */
+export async function restoreBackupFromMenu() {
+    closeMenu();
+    if (!window.showOpenFilePicker) {
+        await Feedback.alert({ message: 'הדפדפן הזה לא יכול לפתוח קובץ גיבוי לחיבור מחדש.' });
+        return;
+    }
+
+    /** @type {FileSystemFileHandle} */
+    let handle;
+    try {
+        const handles = await window.showOpenFilePicker({
+            multiple: false,
+            types: [{ description: 'CSV File', accept: { 'text/csv': ['.csv'] } }],
+        });
+        handle = handles[0];
+    } catch (err) {
+        const name = err && typeof err === 'object' && 'name' in err ? err.name : undefined;
+        if (name !== 'AbortError')
+            await Feedback.alert({ message: 'לא הצלחתי לפתוח את קובץ הגיבוי.' });
+        return;
+    }
+    if (!handle) return;
+
+    if (countSession.hasCountData()) {
+        const proceed = await Feedback.confirm({
+            title: 'שחזור מגיבוי',
+            message: 'כל הספירה הנוכחית תימחק, ורק המידע שבקובץ הגיבוי יישאר. מומלץ להוריד קודם את הספירה הנוכחית. להמשיך?',
+            confirmBtn: { text: 'לשחזר', theme: 'danger' },
+            cancelBtn: { text: 'ביטול', theme: 'secondary' },
+        });
+        if (!proceed) return;
+        try {
+            await countSession.apply({ keepCatalog: true });
+        } catch {
+            await alertSaveFailed();
+            return;
+        }
+    } else {
+        for (const item of Catalog.getAll()) item.qty = 0;
+        inventory.clear();
+        actionLog.replace([]);
+        actionLog.clearRedo();
+        statistic.init();
+    }
+
+    const file = await handle.getFile();
+    const result = await restoreFromBackup(file);
+    if (result.saved)
+        await logger.adoptBackupFile(handle);
+    Modals.homeScreen.refresh();
+    await alertRestoreResult(result.message);
 }

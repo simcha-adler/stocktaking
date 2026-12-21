@@ -19,6 +19,7 @@ type UI = {
         closeHamburgerBtn: HTMLButtonElement
         reloadCatalogBtn: HTMLButtonElement
         changeBackupBtn: HTMLButtonElement
+        restoreBackupBtn: HTMLButtonElement
         startNewCountBtn: HTMLButtonElement
         closeCountBtn: HTMLButtonElement
         hamburgerMenu: HTMLDivElement
@@ -38,6 +39,7 @@ type UI = {
         saveToFile: HTMLButtonElement
         openEditBtn: HTMLButtonElement
         undoBtn: HTMLButtonElement
+        redoBtn: HTMLButtonElement
         inventoryBody: HTMLDivElement
     }
 

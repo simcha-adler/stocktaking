@@ -32,6 +32,7 @@ export function createUI() {
             closeHamburgerBtn: $('closeHamburgerBtn'),
             reloadCatalogBtn: $('reloadCatalogBtn'),
             changeBackupBtn: $('changeBackupBtn'),
+            restoreBackupBtn: $('restoreBackupBtn'),
             startNewCountBtn: $('startNewCountBtn'),
             closeCountBtn: $('closeCountBtn'),
             hamburgerMenu: $('hamburgerMenu')
@@ -55,6 +56,7 @@ export function createUI() {
             saveToFile: $('saveToFile'),
             openEditBtn: $('openEditBtn'), // דריסת מלאי
             undoBtn: $('undoBtn'),
+            redoBtn: $('redoBtn'),
             inventoryBody: $('inventoryBody'),
         },
 

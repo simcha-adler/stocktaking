@@ -9,7 +9,7 @@ import { Feedback } from '@simcha-adler/feedback-ui';
 import { exportToExcel } from "../services/excel.js";
 import { inventory } from "../core/inventory.js";
 import { csv } from "../services/csv.js";
-import { closeAndReset, openCountScreen, startNewCount } from "./sessionActions.js";
+import { closeAndReset, openCountScreen, restoreBackupFromMenu, startNewCount } from "./sessionActions.js";
 import { countSession } from "../core/countSession.js";
 const UI = primaryUI.HOME;
 
@@ -28,6 +28,14 @@ function loadListeners() {
 
     UI.connectBackupBtn.whenClick(() => {
         logger.setupLiveBackup();
+    });
+
+    UI.changeBackupBtn.whenClick(() => {
+        logger.replaceBackup();
+    });
+
+    UI.restoreBackupBtn.whenClick(() => {
+        restoreBackupFromMenu();
     });
 
     // UI.toggleHelpBtn.whenClick(() => {

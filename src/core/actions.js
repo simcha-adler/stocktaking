@@ -25,6 +25,8 @@ async function counterUpdated({ item, qty = 1, overwrite = false }) {
         return await Feedback.alert({ message: 'מוצר לא מזוהה. ספירת המוצר בוטלה.' });
     }
 
+    await logger.ensureReady();
+
     const beforeLog = actionLog.get();
     const wasCounted = inventory.has(item.sku);
     const change = applyQty(item.qty, qty, overwrite);
@@ -52,7 +54,16 @@ async function counterUpdated({ item, qty = 1, overwrite = false }) {
         return null;
     }
 
-    logger.addRow({ action: overwrite ? 'SET_QTY' : 'ADD_QTY', sku: item.sku, qty, barcode: item.barcode, itemName: item.name });
+    actionLog.clearRedo();
+    await logger.addRow({
+        action: overwrite ? 'SET_QTY' : 'ADD_QTY',
+        sku: item.sku,
+        qty,
+        barcode: item.barcode,
+        barcode2: item.barcode2,
+        itemName: item.name,
+        counted: true,
+    });
     statistic.whenCount(change.delta);
     Sounder.success();
     return entry;
@@ -83,6 +94,7 @@ async function undoLast() {
     const entry = plan.applied;
     const item = Catalog.get(entry.sku);
     if (!item) throw new Error('המוצר לביטול לא נמצא בקטלוג');
+    await logger.ensureReady();
     const effect = undoEffect(entry);
     item.qty = effect.qty;
     if (effect.removeFromCounted) inventory.remove(entry.sku);
@@ -103,10 +115,70 @@ async function undoLast() {
         return { applied: false };
     }
 
-    logger.addRow({ action: 'UNDO', sku: entry.sku, qty: effect.qty, barcode: item.barcode, itemName: item.name });
+    actionLog.pushRedo(entry);
+    await logger.addRow({
+        action: 'UNDO',
+        sku: entry.sku,
+        qty: effect.qty,
+        barcode: item.barcode,
+        barcode2: item.barcode2,
+        itemName: item.name,
+        counted: !effect.removeFromCounted,
+    });
     statistic.whenCount(-entry.delta);
     Sounder.success();
     Feedback.toast.success('הפעולה האחרונה בוטלה');
+    return { applied: true };
+}
+
+/** מחזיר את הפעולה האחרונה שבוטלה, אם הכמות עדיין תואמת. */
+async function redoLast() {
+    const entry = actionLog.popRedo();
+    if (!entry) {
+        Feedback.toast.info('אין מה לבצע שוב');
+        Sounder.warning();
+        return { applied: false };
+    }
+
+    const item = Catalog.get(entry.sku);
+    const qty = item ? (Number(item.qty) || 0) : null;
+    if (!item || qty !== entry.prevQty) {
+        Feedback.toast.info('אין מה לבצע שוב');
+        Sounder.warning();
+        return { applied: false };
+    }
+
+    await logger.ensureReady();
+
+    const beforeLog = actionLog.get();
+    item.qty = entry.newQty;
+    inventory.addItem(item);
+    actionLog.push(entry);
+
+    try {
+        await DBManager.saveCountAction({ item, log: actionLog.get() });
+    } catch (err) {
+        item.qty = entry.prevQty;
+        if (!entry.wasCounted && item.sku != null) inventory.remove(item.sku);
+        actionLog.replace(beforeLog);
+        actionLog.pushRedo(entry);
+        Sounder.error();
+        await Feedback.alert({ message: `שגיאה בשמירת הספירה: ${err} \n הפעולה בוטלה ולא תישמר אחרי רענון.` });
+        return { applied: false };
+    }
+
+    await logger.addRow({
+        action: 'REDO',
+        sku: entry.sku,
+        qty: entry.newQty,
+        barcode: item.barcode,
+        barcode2: item.barcode2,
+        itemName: item.name,
+        counted: true,
+    });
+    statistic.whenCount(entry.delta);
+    Sounder.success();
+    Feedback.toast.success('הפעולה בוצעה שוב');
     return { applied: true };
 }
 
@@ -252,10 +324,18 @@ async function createGeneratedItem(barcode) {
  * @param {boolean} announce טוסט רק אחרי יצירה מהטופס
  */
 async function rememberNewItem(item, announce) {
+    await logger.ensureReady();
     const saved = await Catalog.set(item, true);
     if (!saved) return null;
 
-    logger.addRow({ action: "NEW_ITEM", sku: item.sku, barcode: item.barcode, itemName: item.name })
+    await logger.addRow({
+        action: 'NEW_ITEM',
+        sku: item.sku,
+        barcode: item.barcode,
+        barcode2: item.barcode2,
+        itemName: item.name,
+        counted: false,
+    })
     statistic.catalogUpdated();
     if (announce)
         Feedback.toast.success(`המוצר "${productLabel(item)}" נוסף בהצלחה למערכת!`)
@@ -267,5 +347,6 @@ export const actions = {
     getItemByName,
     counterUpdated,
     undoLast,
+    redoLast,
     createItem
 }
