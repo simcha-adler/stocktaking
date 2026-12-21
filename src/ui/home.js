@@ -8,9 +8,10 @@ import { Settings } from "../core/settings.js";
 import { Feedback } from '@simcha-adler/feedback-ui';
 import { exportToExcel } from "../services/excel.js";
 import { inventory } from "../core/inventory.js";
-import { csv } from "../services/csv.js";
-import { closeAndReset, openCountScreen, restoreBackupFromMenu, startNewCount } from "./sessionActions.js";
+import { closeAndReset, deleteCatalogFromMenu, downloadCsv, openCountScreen, restoreBackupFromMenu, startNewCount } from "./sessionActions.js";
 import { countSession } from "../core/countSession.js";
+import { countPrefs } from "../core/countPrefs.js";
+import { catalogStatusText } from "../core/catalogDelete.js";
 const UI = primaryUI.HOME;
 
 
@@ -38,6 +39,15 @@ function loadListeners() {
         restoreBackupFromMenu();
     });
 
+    UI.reloadCatalogBtn.whenClick(() => {
+        UI.hamburgerMenu.classList.remove('open');
+        UI.csvInput.click();
+    });
+
+    UI.deleteCatalogBtn.whenClick(() => {
+        deleteCatalogFromMenu();
+    });
+
     // UI.toggleHelpBtn.whenClick(() => {
     //     UI.csvHelpText.toggleClass('active'); // לא קיים בעיצוב הנוכחי
     // });
@@ -58,21 +68,16 @@ function loadListeners() {
                 { text: 'קובץ אקסל', value: 'excel', theme: 'primary' },
             ]
         });
-        if (exporter === 'cancel') return;
+        if (exporter !== 'csv' && exporter !== 'excel') return;
         const items = inventory.getAll();
-        if (exporter === 'csv') {
-            const text = csv.toExport(items)
-            const blob = new Blob([text], { type: 'csv;charset=utf-8' });
-            const link = document.createElement('a');
-            link.href = URL.createObjectURL(blob);
-            link.download = `ספירת מלאי-${Date.now()}.csv`;
-            link.click();
-
-            // שחרור זיכרון
-            URL.revokeObjectURL(link.href);
-            // כאן אמורה להיות פונקציית הורדה של הטקסט כקובץ csv
-        } else if (exporter === 'excel')
-            exportToExcel(items)
+        if (!items.length) {
+            await Feedback.alert({ message: 'אין מוצרים שנספרו.' });
+            return;
+        }
+        if (exporter === 'csv')
+            downloadCsv(items);
+        else
+            exportToExcel(items);
     });
     // --- שליטה בתפריט ההמבורגר ---
     // פתיחה
@@ -85,8 +90,9 @@ function loadListeners() {
         UI.hamburgerMenu.classList.remove('open');
     });
 
-    UI.settingsBtn.whenClick(() => {
-        Settings.open(); // פונקציה מה-settings.js שלך
+    UI.settingsBtn.whenClick(async () => {
+        await Settings.open();
+        updateHomeUI();
     });
 
     UI.startNewCountBtn.whenClick(() => {
@@ -99,14 +105,8 @@ function loadListeners() {
 }
 
 function updateHomeUI() {
-    const isCatalogEmpty = Catalog.isEmpty();
     const catalogStatus = $('catalogStatus');
-
-    if (isCatalogEmpty) {
-        catalogStatus.textContent = '⚠️ קטלוג לא טעון - סרוק ברקודים ללא שמות';
-    } else {
-        catalogStatus.textContent = `✅ קטלוג טעון (${Catalog.length()} מוצרים)`;
-    }
+    catalogStatus.textContent = catalogStatusText(Catalog.length(), countPrefs.alertOn());
 
     const startLabel = $('startScanLabel');
     if (startLabel)

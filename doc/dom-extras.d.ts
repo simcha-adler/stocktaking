@@ -10,6 +10,10 @@ interface FileSystemHandle {
     requestPermission(descriptor?: { mode?: 'read' | 'readwrite' }): Promise<PermissionState>;
 }
 
+interface Navigator {
+    standalone?: boolean;
+}
+
 interface Window {
     showOpenFilePicker?(options?: {
         multiple?: boolean

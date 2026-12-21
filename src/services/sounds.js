@@ -1,10 +1,23 @@
 
 class SoundManager {
     #audioCtx
+    /** @type {Promise<void> | null} */
+    #unlocking = null
 
     constructor() {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         this.#audioCtx = new /** @type {typeof AudioContext} */ (Ctx)();
+    }
+
+    /**
+     * לקרוא מתחילת לחיצה או מקש, לפני await.
+     * הדפדפן משחרר שמע רק אם resume מתחיל בתוך המחווה.
+     */
+    unlock() {
+        const ctx = this.#audioCtx;
+        if (!ctx || (ctx.state !== 'suspended' && ctx.state !== 'interrupted')) return;
+        // קריאה חדשה בכל מחווה. קריאה קודמת בלי מחווה עלולה להישאר תלויה ולא לחסום את זו.
+        this.#unlocking = ctx.resume().then(() => undefined, () => undefined);
     }
 
     // פונקציית הבסיס שמייצרת את הצליל
@@ -13,8 +26,11 @@ class SoundManager {
      * @param {OscillatorType} type
      * @param {number} duration
      */
-    #playTone(frequency, type, duration) {
+    async #playTone(frequency, type, duration) {
         if (!this.#audioCtx) return;
+        this.unlock();
+        if (this.#unlocking) await this.#unlocking;
+        if (this.#audioCtx.state !== 'running') return;
 
         const oscillator = this.#audioCtx.createOscillator();
         const gainNode = this.#audioCtx.createGain();
@@ -43,7 +59,7 @@ class SoundManager {
         this.#playTone(150, 'sawtooth', 0.35);
     }
 
-    // 3. צפצוף אזהרה (סריקה כפולה) - שני צפצופים מהירים ורכים יותר למשוך תשומת לב בלי להבהיל
+    // 3. צפצוף אזהרה — שני צפצופים קצרים, כשצריך תשומת לב לפני המשך
     warning() {
         this.#playTone(850, 'sine', 0.1);
         setTimeout(() => this.#playTone(850, 'sine', 0.1), 120);

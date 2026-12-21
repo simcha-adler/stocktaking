@@ -1,3 +1,4 @@
+
 import { Feedback } from '@simcha-adler/feedback-ui';
 import { logger } from "./logger.js";
 import { Sounder } from "../services/sounds.js";
@@ -11,6 +12,7 @@ import { applyQty } from "./countMath.js";
 import { planUndo, undoEffect } from "./undoLog.js";
 import { countPrefs } from "./countPrefs.js";
 import { createInternalSku, productLabel } from "./skuId.js";
+import { alertSaveFailed } from "./persistAlert.js";
 
 /** טופס יצירה אושר בלי מק"ט, ברקוד ושם. */
 export const EMPTY_ITEM_FORM = 'empty-item-form';
@@ -45,12 +47,12 @@ async function counterUpdated({ item, qty = 1, overwrite = false }) {
 
     try {
         await DBManager.saveCountAction({ item, log: actionLog.get() });
-    } catch (err) {
+    } catch {
         item.qty = change.prevQty;
         actionLog.replace(beforeLog);
         if (!wasCounted) inventory.remove(item.sku);
         Sounder.error();
-        await Feedback.alert({ message: `שגיאה בשמירת הספירה: ${err} \n הפעולה בוטלה ולא תישמר אחרי רענון.` });
+        await alertSaveFailed();
         return null;
     }
 
@@ -79,10 +81,10 @@ async function undoLast() {
             actionLog.replace(plan.log);
             try {
                 await DBManager.saveUndoLog(plan.log);
-            } catch (err) {
+            } catch {
                 actionLog.replace(beforeLog);
                 Sounder.error();
-                await Feedback.alert({ message: `שגיאה בעדכון יומן הביטול: ${err}` });
+                await alertSaveFailed();
                 return { applied: false };
             }
         }
@@ -106,12 +108,12 @@ async function undoLast() {
             removeSku: effect.removeFromCounted ? entry.sku : null,
             log: plan.log
         });
-    } catch (err) {
+    } catch {
         item.qty = entry.newQty;
         if (effect.removeFromCounted) inventory.addItem(item);
         actionLog.replace(beforeLog);
         Sounder.error();
-        await Feedback.alert({ message: `שגיאה בשמירת הביטול: ${err} \n הפעולה נשארה כמו שהייתה.` });
+        await alertSaveFailed();
         return { applied: false };
     }
 
@@ -157,13 +159,13 @@ async function redoLast() {
 
     try {
         await DBManager.saveCountAction({ item, log: actionLog.get() });
-    } catch (err) {
+    } catch {
         item.qty = entry.prevQty;
         if (!entry.wasCounted && item.sku != null) inventory.remove(item.sku);
         actionLog.replace(beforeLog);
         actionLog.pushRedo(entry);
         Sounder.error();
-        await Feedback.alert({ message: `שגיאה בשמירת הספירה: ${err} \n הפעולה בוטלה ולא תישמר אחרי רענון.` });
+        await alertSaveFailed();
         return { applied: false };
     }
 
@@ -294,6 +296,8 @@ async function createItem(barcode = '') {
         return null;
     }
 
+    console.log('createItem form', JSON.stringify(item));
+
     if (typeof item.sku === 'string') item.sku = item.sku.trim();
     if (typeof item.name === 'string') item.name = item.name.trim();
     if (typeof item.barcode === 'string') item.barcode = item.barcode.trim();
@@ -325,7 +329,16 @@ async function createGeneratedItem(barcode) {
  */
 async function rememberNewItem(item, announce) {
     await logger.ensureReady();
-    const saved = await Catalog.set(item, true);
+
+    /** @type {item | undefined} */
+    let saved;
+    try {
+        saved = await Catalog.set(item, true);
+    } catch {
+        Sounder.error();
+        await alertSaveFailed();
+        return null;
+    }
     if (!saved) return null;
 
     await logger.addRow({

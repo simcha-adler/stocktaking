@@ -35,17 +35,33 @@ export async function openCountScreen() {
     renderTable();
 }
 
-function confirmWipe() {
+/** @param {string} message */
+function confirmWipe(message) {
     return Feedback.confirm({
         title: 'האם אתה בטוח?',
-        message: 'הכל יימחק, ואין דרך לבטל.',
+        message,
         confirmBtn: { text: 'כן, למחוק', theme: 'danger' },
         cancelBtn: { text: 'ביטול', theme: 'secondary' }
     });
 }
 
+const NEW_COUNT_WIPE =
+    'הכמויות שנספרו יימחקו. בשלב הבא תבחר אם להשאיר את הקטלוג, ואם להוריד קובץ של מה שנספר. קובץ הגיבוי נשאר במחשב.';
+
+const CLOSE_COUNT_WIPE =
+    'הכמויות שנספרו יימחקו. בשלב הבא תבחר אם להשאיר את הקטלוג. אחר כך יורד קובץ של מה שנספר, אם נספרו מוצרים. קובץ הגיבוי נשאר במחשב.';
+
 /** @param {item[]} items */
-function downloadCsv(items) {
+async function exportCountedOrAlert(items) {
+    if (!items.length) {
+        await Feedback.alert({ message: 'אין מוצרים שנספרו.' });
+        return false;
+    }
+    return true;
+}
+
+/** @param {item[]} items */
+export function downloadCsv(items) {
     const blob = new Blob([csv.toExport(items)], { type: 'text/csv;charset=utf-8' });
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
@@ -59,15 +75,11 @@ function downloadCsv(items) {
  * @param {'csv' | 'excel' | 'none'} choice
  * @param {item[]} items
  */
-function downloadCounted(choice, items) {
+async function downloadCounted(choice, items) {
     if (choice === 'none') return;
-    if (choice === 'excel' && items.length) {
-        exportToExcel(items);
-        return;
-    }
-    downloadCsv(items);
-    if (choice === 'excel')
-        Feedback.toast.info('לא נספרו פריטים, לכן ירד קובץ CSV עם כותרת בלבד.');
+    if (!await exportCountedOrAlert(items)) return;
+    if (choice === 'excel') exportToExcel(items);
+    else downloadCsv(items);
 }
 
 /** פותח ספירה. אם נשארו כמויות או יומן — קודם ניקוי זהיר, ואז נכנסים למסך. */
@@ -76,14 +88,14 @@ export async function startNewCount() {
     if (!countSession.hasCountData()) {
         try {
             await countSession.begin();
-        } catch (err) {
-            await Feedback.alert({ message: `לא הצלחתי לפתוח ספירה: ${err}` });
+        } catch {
+            await alertSaveFailed();
             return;
         }
         await openCountScreen();
         return;
     }
-    if (!await confirmWipe()) return;
+    if (!await confirmWipe(NEW_COUNT_WIPE)) return;
 
     const catalogChoice = await Feedback.menu({
         title: 'התחל ספירה חדשה',
@@ -106,11 +118,11 @@ export async function startNewCount() {
     });
     if (fileChoice !== 'csv' && fileChoice !== 'excel' && fileChoice !== 'none') return;
 
-    downloadCounted(fileChoice, inventory.getAll());
+    await downloadCounted(fileChoice, inventory.getAll());
     try {
         await countSession.apply({ keepCatalog: catalogChoice === 'keep' });
-    } catch (err) {
-        await Feedback.alert({ message: `המחיקה נכשלה: ${err} \n הנתונים נשארו.` });
+    } catch {
+        await alertSaveFailed();
         return;
     }
 
@@ -130,7 +142,7 @@ export async function closeAndReset() {
         Feedback.toast.info('אין נתונים. אין מה לסגור.');
         return;
     }
-    if (!await confirmWipe()) return;
+    if (!await confirmWipe(CLOSE_COUNT_WIPE)) return;
 
     const catalogChoice = await Feedback.menu({
         title: 'סגירת ספירה ואיפוס',
@@ -142,11 +154,15 @@ export async function closeAndReset() {
     });
     if (catalogChoice !== 'keep' && catalogChoice !== 'drop') return;
 
-    downloadCsv(inventory.getAll());
+    const counted = inventory.getAll();
+    if (!counted.length)
+        await Feedback.alert({ message: 'קובץ הספירה שנסגרה לא ירד כי לא נספרו מוצרים.' });
+    else
+        downloadCsv(counted);
     try {
         await countSession.apply({ keepCatalog: catalogChoice === 'keep' });
-    } catch (err) {
-        await Feedback.alert({ message: `המחיקה נכשלה: ${err} \n הנתונים נשארו, והקובץ כבר ירד.` });
+    } catch {
+        await alertSaveFailed();
         return;
     }
 
@@ -206,4 +222,30 @@ export async function restoreBackupFromMenu() {
         await logger.adoptBackupFile(handle);
     Modals.homeScreen.refresh();
     await alertRestoreResult(result.message);
+}
+
+/** מוחק מוצרים שלא נספרו. הספירה נשארת על המוצרים שנספרו. */
+export async function deleteCatalogFromMenu() {
+    closeMenu();
+    if (Catalog.isEmpty()) {
+        Feedback.toast.info('אין קטלוג למחוק.');
+        return;
+    }
+    const ok = await Feedback.confirm({
+        title: 'מחיקת קטלוג',
+        message: 'יימחקו מוצרים שלא נספרו. מוצרים שנספרו יישארו, עם הכמות, השם והברקוד. הספירה עצמה תישמר.',
+        confirmBtn: { text: 'למחוק את הקטלוג', theme: 'danger' },
+        cancelBtn: { text: 'ביטול', theme: 'secondary' },
+    });
+    if (!ok) return;
+
+    try {
+        const removed = await Catalog.deleteUncounted();
+        statistic.catalogUpdated();
+        Modals.homeScreen.refresh();
+        if (!removed) Feedback.toast.info('אין מוצרים למחוק. כל המוצרים בקטלוג נספרו.');
+        else Feedback.toast.success(`נמחקו ${removed} מוצרים שלא נספרו. הספירה נשמרה.`);
+    } catch {
+        await alertSaveFailed();
+    }
 }

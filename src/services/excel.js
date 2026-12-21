@@ -4,7 +4,7 @@ import { skuForExport } from '../core/skuId.js';
 
 /** @param {item[]} items */
 export function exportToExcel(items) {
-    if (items.length === 0) return Feedback.toast.error('אין נתונים לייצוא');
+    if (items.length === 0) return Feedback.alert({ message: 'אין מוצרים שנספרו.' });
 
     const data = [];
     for (const item of items) {

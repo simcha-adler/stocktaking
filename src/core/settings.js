@@ -107,8 +107,8 @@ async function open() {
     if (typeof choice !== 'boolean' || choice === alertBefore) return;
     try {
         await countPrefs.setAlert(choice);
-    } catch (err) {
-        await Feedback.alert({ message: `שאר ההגדרות נשמרו, אבל ההתראה על מוצר לא קיים לא נשמרה: ${err}` });
+    } catch {
+        await Feedback.alert({ message: 'שאר ההגדרות נשמרו. ההתראה על מוצר לא קיים לא נשמרה, והבחירה הקודמת נשארה. מומלץ לרענן את הדף.' });
     }
 }
 

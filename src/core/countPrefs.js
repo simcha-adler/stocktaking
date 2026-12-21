@@ -38,16 +38,14 @@ export const countPrefs = {
         alertChoice = storedAlert === true || storedAlert === false ? storedAlert : null;
     },
 
-    /** נטען קובץ קטלוג. לא משנה בחירה שהמשתמש כבר שמר. */
-    async markCatalogImported() {
-        if (catalogFromFile) return;
+    /** הסימון כבר נכתב עם הייבוא. כאן רק הזיכרון. */
+    noteCatalogImported() {
         catalogFromFile = true;
-        try {
-            await DBManager.putSystem(CATALOG_FROM_FILE, true);
-        } catch (err) {
-            catalogFromFile = false;
-            throw err;
-        }
+    },
+
+    /** הקטלוג מהקובץ נמחק. בחירת ההתראה נשארת עד איפוס הספירה. */
+    noteCatalogDeleted() {
+        catalogFromFile = false;
     },
 
     /** @param {boolean} value */

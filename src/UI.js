@@ -31,6 +31,7 @@ export function createUI() {
             openHamburgerBtn: $('openHamburgerBtn'),
             closeHamburgerBtn: $('closeHamburgerBtn'),
             reloadCatalogBtn: $('reloadCatalogBtn'),
+            deleteCatalogBtn: $('deleteCatalogBtn'),
             changeBackupBtn: $('changeBackupBtn'),
             restoreBackupBtn: $('restoreBackupBtn'),
             startNewCountBtn: $('startNewCountBtn'),

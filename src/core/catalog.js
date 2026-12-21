@@ -1,3 +1,4 @@
+
 /**
  * חלוקת אחריות וזרימת מידע: 
  * קטלוג מכיל את רשימת הפריטים כאובייקט. המפתח הוא המק"ט
@@ -19,6 +20,10 @@ import { countPrefs } from "./countPrefs.js";
 import { classifyImport, describeDuplicateChoice, hasIdentifier, resolveDuplicate, skuKey } from "./catalogMerge.js";
 import { createInternalSku } from "./skuId.js";
 import { matchItemsByName } from "./nameSearch.js";
+import { splitCatalogDelete } from "./catalogDelete.js";
+import { inventory } from "./inventory.js";
+import { actionLog } from "./actionLog.js";
+import { alertSaveFailed } from "./persistAlert.js";
 
 /**@type {Map<string | number, item>} */
 let catalog = new Map();
@@ -79,6 +84,10 @@ async function load(items) {
 
     /** @type {item[]} */
     const toWrite = [];
+    /** @type {item[]} */
+    const insertedItems = [];
+    /** @type {{ item: item, name: string | undefined, barcode: string | undefined, barcode2: string | undefined }[]} */
+    const updatedBefore = [];
     let inserted = 0;
     let updated = 0;
 
@@ -86,6 +95,7 @@ async function load(items) {
         const saved = addImported(row);
         if (saved) {
             toWrite.push(saved);
+            insertedItems.push(saved);
             inserted++;
         }
     }
@@ -97,9 +107,16 @@ async function load(items) {
             const saved = addImported(resolved.item);
             if (saved) {
                 toWrite.push(saved);
+                insertedItems.push(saved);
                 inserted++;
             }
         } else if (resolved.action === 'update' && dup.existing) {
+            updatedBefore.push({
+                item: dup.existing,
+                name: dup.existing.name,
+                barcode: dup.existing.barcode,
+                barcode2: dup.existing.barcode2
+            });
             applyImportedUpdate(dup.existing, resolved.item);
             toWrite.push(dup.existing);
             updated++;
@@ -107,18 +124,29 @@ async function load(items) {
     }
 
     try {
-        await DBManager.saveCatalogItems(toWrite);
-    } catch (err) {
-        await Feedback.alert({ message: `המוצרים נכנסו לספירה הנוכחית, אבל השמירה נכשלה: ${err} \n אחרי רענון הם לא יישארו.` });
-        return { inserted, updated };
+        await DBManager.saveCatalogImport({ items: toWrite, markFile: true });
+    } catch {
+        for (const item of insertedItems) removeFromMemory(item);
+        for (const snap of updatedBefore) {
+            applyImportedUpdate(snap.item, {
+                name: snap.name,
+                barcode: snap.barcode,
+                barcode2: snap.barcode2
+            });
+        }
+        await alertSaveFailed();
+        return null;
     }
-    try {
-        await countPrefs.markCatalogImported();
-    } catch (err) {
-        await Feedback.alert({ message: `הקטלוג נטען. שמירת סימון הקובץ נכשלה: ${err} \n אחרי רענון, ברקוד לא מוכר עלול להיכנס בלי התראה.` });
-    }
+    countPrefs.noteCatalogImported();
     Feedback.toast.success(`הקטלוג עודכן: ${inserted} חדשים, ${updated} עודכנו`);
     return { inserted, updated };
+}
+
+/** @param {item} item */
+function removeFromMemory(item) {
+    if (item.sku == null) return;
+    _removeItemFromIndex(item);
+    catalog.delete(item.sku);
 }
 
 /** @param {item} row */
@@ -252,8 +280,33 @@ async function set(item, toIndexed = false) {
     if (item.sku == null) return;
     catalog.set(item.sku, item); // הכנסה בפועל לקטלוג
     _addItemToIndex(item); // אינדוקס הפריט לפי הברקודים
-    if (toIndexed) DBManager.saveItemToCatalog(item); // עדכון באינדקסד לשמירה בעת רענון
+    if (toIndexed) {
+        try {
+            await DBManager.saveItemToCatalog(item);
+        } catch (err) {
+            removeFromMemory(item);
+            throw err;
+        }
+    }
     return item;
+}
+
+/**
+ * מוחק מוצרים שלא נספרו. מוצר שנספר נשאר עם הכמות.
+ * @returns {Promise<number>} כמה מוצרים נמחקו
+ */
+async function deleteUncounted() {
+    const { drop } = splitCatalogDelete(getAll(), (sku) => inventory.has(sku));
+    if (!drop.length) return 0;
+
+    const dropSkus = drop.map((item) => item.sku).filter((sku) => sku != null);
+    const nextLog = actionLog.get().filter((entry) => !dropSkus.some((sku) => String(sku) === String(entry.sku)));
+    await DBManager.commitCatalogDelete({ dropSkus, log: nextLog });
+
+    for (const item of drop) removeFromMemory(item);
+    actionLog.dropSkus(dropSkus);
+    countPrefs.noteCatalogDeleted();
+    return drop.length;
 }
 
 /**
@@ -297,6 +350,7 @@ export const Catalog = {
     get: (/**@type {String | Number} */ sku) => catalog.get(sku),
     getByBarcode,
     set,
+    deleteUncounted,
     putRestored,
     searchByName,
     getAll,

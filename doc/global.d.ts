@@ -18,6 +18,7 @@ type UI = {
         openHamburgerBtn: HTMLButtonElement
         closeHamburgerBtn: HTMLButtonElement
         reloadCatalogBtn: HTMLButtonElement
+        deleteCatalogBtn: HTMLButtonElement
         changeBackupBtn: HTMLButtonElement
         restoreBackupBtn: HTMLButtonElement
         startNewCountBtn: HTMLButtonElement

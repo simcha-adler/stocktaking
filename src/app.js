@@ -14,6 +14,8 @@ import { actionLog } from './core/actionLog.js';
 import { countSession } from './core/countSession.js';
 import { countPrefs } from './core/countPrefs.js';
 import { logger } from './core/logger.js';
+import { Sounder } from './services/sounds.js';
+import { alertDbOpenFailed, alertSaveFailed } from './core/persistAlert.js';
 
 // הרשמת ה-Service Worker כבויה בכוונה, עד ש-build מייצר SW שמכסה את ה-bundle.
 // eslint-disable-next-line no-constant-condition
@@ -31,6 +33,11 @@ if ('serviceWorker' in navigator && false) {
 
 document.when('DOMContentLoaded', async () => {
 
+    // capture: לפני ה-handler. נגיעה במסך כבר מגיעה כ-click. מקש (גם סורק) לא.
+    const unlockSound = () => Sounder.unlock();
+    document.addEventListener('click', unlockSound, true);
+    document.addEventListener('keydown', unlockSound, true);
+
     createUI();
 
     // --- התקנת האפליקציה על המחשב עצמו --- 
@@ -46,15 +53,21 @@ document.when('DOMContentLoaded', async () => {
     });
 
     // קריאה ראשונית בהפעלת האפליקציה:
-    await DBManager.init();
-    await countSession.ensureMeta();
-    await Catalog.loadFromDB();
-    await countPrefs.load(Catalog.length());
-    await inventory.loadFromDB();
-    await logger.syncBackupStatus();
-    Modals.homeScreen.refresh();
-    Settings.init();
-    await actionLog.loadFromDB();
-    statistic.init();
+    try {
+        await DBManager.init();
+        await countSession.ensureMeta();
+        await Catalog.loadFromDB();
+        await countPrefs.load(Catalog.length());
+        await inventory.loadFromDB();
+        await logger.syncBackupStatus();
+        Modals.homeScreen.refresh();
+        Settings.init();
+        await actionLog.loadFromDB();
+        statistic.init();
+    } catch (err) {
+        console.error(err);
+        if (!DBManager.isOpen()) await alertDbOpenFailed();
+        else await alertSaveFailed();
+    }
 
 })

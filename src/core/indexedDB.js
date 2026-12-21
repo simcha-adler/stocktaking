@@ -1,9 +1,21 @@
-import { Feedback } from '@simcha-adler/feedback-ui';
-
 const DB_NAME = "InventoryAppDB";
 const DB_VERSION = 3;
 /**@type {IDBDatabase} */
 let db;
+
+/**
+ * ניסיון אחד נוסף לפני שהכישלון נחשב סופי.
+ * @template T
+ * @param {() => Promise<T>} task
+ * @returns {Promise<T>}
+ */
+async function withRetry(task) {
+    try {
+        return await task();
+    } catch {
+        return await task();
+    }
+}
 
 /**
  * @param {string[]} stores
@@ -11,7 +23,7 @@ let db;
  * @returns {Promise<void>}
  */
 function writeTx(stores, work) {
-    return new Promise((resolve, reject) => {
+    return withRetry(() => new Promise((resolve, reject) => {
         try {
             const tx = db.transaction(stores, 'readwrite');
             work(tx);
@@ -21,13 +33,14 @@ function writeTx(stores, work) {
         } catch (err) {
             reject(err);
         }
-    });
+    }));
 }
 
 export const DBManager = {
     /** @returns {Promise<void>} */
     init: function () {
-        return new Promise((resolve, reject) => {
+        /** @returns {Promise<void>} */
+        const open = () => new Promise((resolve, reject) => {
             const request = indexedDB.open(DB_NAME, DB_VERSION);
 
             request.onupgradeneeded = () => {
@@ -63,6 +76,11 @@ export const DBManager = {
                 reject(event);
             };
         });
+        return withRetry(open);
+    },
+
+    isOpen() {
+        return db != null;
     },
 
     /**@param {item} item */
@@ -78,26 +96,10 @@ export const DBManager = {
      * @returns {Promise<void>}
      */
     _saveItem: function (item, tableName) {
-        return new Promise((resolve, reject) => {
-            /** @param {unknown} e */
-            const error = (e) => {
-                Feedback.alert({ message: `שגיאה בשמירת פריט ${item.name || item.barcode} למסד הנתונים: ${e} \n הנתונים יימחקו בזמן רענון! \n נסה להוסיף 0 למוצר זה כדי לשמור את המלאי הקיים. \n אם השגיאה חוזרת, ייצא את הנתונים לפני רענון, או הפעל שחזור מגיבוי מיד אחרי הרענון. ` });
-                reject(e)
-            }
-            try {
-                const transaction = db.transaction([tableName], 'readwrite');
-                const store = transaction.objectStore(tableName);
-                let request;
-                if (tableName === 'counts')
-                    request = store.put(null, item.sku); // Put = הוספה או דריסה
-                else request = store.put(item); // Put = הוספה או דריסה
-
-                request.onsuccess = () => resolve();
-                request.onerror = error;
-            } catch (err) {
-                error(err)
-            }
-
+        return writeTx([tableName], (tx) => {
+            const store = tx.objectStore(tableName);
+            if (tableName === 'counts') store.put(null, item.sku);
+            else store.put(item);
         });
     },
 
@@ -128,6 +130,31 @@ export const DBManager = {
         return writeTx(['catalog'], (tx) => {
             const store = tx.objectStore('catalog');
             for (const item of items) store.put(item);
+        });
+    },
+
+    /**
+     * ייבוא: המוצרים וסימון «נטען קובץ» בטרנזקציה אחת.
+     * @param {{ items: item[], markFile: boolean }} data
+     */
+    saveCatalogImport(data) {
+        return writeTx(['catalog', 'system'], (tx) => {
+            const store = tx.objectStore('catalog');
+            for (const item of data.items) store.put(item);
+            if (data.markFile) tx.objectStore('system').put(true, 'catalogFromFile');
+        });
+    },
+
+    /**
+     * מוחק מוצרים שלא נספרו, מעדכן את יומן הביטול, ומוריד את סימון הקובץ.
+     * @param {{ dropSkus: (string | number)[], log: import('./undoLog.js').UndoEntry[] }} data
+     */
+    commitCatalogDelete(data) {
+        return writeTx(['catalog', 'undo', 'system'], (tx) => {
+            const store = tx.objectStore('catalog');
+            for (const sku of data.dropSkus) store.delete(sku);
+            tx.objectStore('undo').put(data.log, 'entries');
+            tx.objectStore('system').delete('catalogFromFile');
         });
     },
 
@@ -216,11 +243,8 @@ export const DBManager = {
      * @returns {Promise<void>}
      */
     saveHandle: function (handle) {
-        return new Promise((resolve, reject) => {
-            const tx = db.transaction(['system'], 'readwrite');
-            const request = tx.objectStore('system').put(handle, 'backup_file_handle');
-            request.onsuccess = () => resolve();
-            request.onerror = (e) => reject(e);
+        return writeTx(['system'], (tx) => {
+            tx.objectStore('system').put(handle, 'backup_file_handle');
         });
     },
 

@@ -33,6 +33,13 @@ export const actionLog = {
         redo = [];
     },
 
+    /** @param {(string | number)[]} skus */
+    dropSkus(skus) {
+        const gone = new Set(skus.map((sku) => String(sku)));
+        log = log.filter((entry) => !gone.has(String(entry.sku)));
+        redo = redo.filter((entry) => !gone.has(String(entry.sku)));
+    },
+
     get() {
         return log.slice();
     },
