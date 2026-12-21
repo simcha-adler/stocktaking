@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyQty, classifyQtyInput } from '../../src/core/countMath.js';
+import { applyQty, classifyQtyInput, packTotal } from '../../src/core/countMath.js';
 
 describe('עדכון כמות', () => {
     it('הוספה מצטברת', () => {
@@ -28,5 +28,16 @@ describe('שער כמות לפני כתיבה', () => {
 
     it('כמות חיובית ממשיכה', () => {
         expect(classifyQtyInput(2, false)).toBe('continue');
+    });
+});
+
+describe('מארזים', () => {
+    it('יחידות במארז כפול מארזים, ועוד בודדות', () => {
+        expect(packTotal(12, 3, 2)).toBe(38);
+    });
+
+    it('בלי מארזים נשארות רק היחידות הבודדות', () => {
+        expect(packTotal(12, 0, 5)).toBe(5);
+        expect(packTotal(0, 0, 0)).toBe(0);
     });
 });

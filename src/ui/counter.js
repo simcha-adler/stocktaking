@@ -1,6 +1,6 @@
 
 import { Settings } from "../core/settings.js";
-import { classifyQtyInput } from "../core/countMath.js";
+import { classifyQtyInput, packTotal } from "../core/countMath.js";
 import { actions, EMPTY_ITEM_FORM } from "../core/actions.js";
 import { UI as primaryUI } from "../UI.js";
 import { Catalog } from "../core/catalog.js";
@@ -83,15 +83,73 @@ function loadListeners() {
                 itemUpdated(suggestItems[suggestIndex]);
                 return;
             }
-            const name = UI.nameInput.value.trim();
-            if (!name) return;
-            const item = await actions.getItemByName(name);
-            hideSuggest();
-            if (item && item !== EMPTY_ITEM_FORM)
-                itemUpdated(item);
-            else
-                UI.nameInput.focus();
+            await searchNameFromField();
         }
+    });
+
+    UI.searchNameBtn.whenClick(() => {
+        searchNameFromField();
+    });
+
+    UI.scanBarcodeBtn.whenClick(() => {
+        hideQtyCalc();
+        UI.barcodeScanSheet.classList.remove('hidden');
+    });
+
+    UI.closeBarcodeScanBtn.whenClick(() => {
+        closeBarcodeScan();
+    });
+
+    UI.barcodeScanSheet.whenClick((e) => {
+        if (e.target === UI.barcodeScanSheet) closeBarcodeScan();
+    });
+
+    UI.openQtyCalcBtn.whenClick(() => {
+        openQtyCalc();
+    });
+
+    UI.calcCancelBtn.whenClick(() => {
+        closeQtyCalc();
+    });
+
+    UI.qtyCalcSheet.whenClick((e) => {
+        if (e.target === UI.qtyCalcSheet) closeQtyCalc();
+    });
+
+    UI.calcConfirmBtn.whenClick(() => {
+        confirmQtyCalc();
+    });
+
+    UI.calcModeUnits.whenClick(() => {
+        setCalcMode('units');
+    });
+
+    UI.calcModePacks.whenClick(() => {
+        setCalcMode('packs');
+    });
+
+    UI.calcBackspace.whenClick(() => {
+        backspaceCalc();
+    });
+
+    UI.qtyCalcSheet.querySelectorAll('[data-digit]').forEach((node) => {
+        if (!(node instanceof HTMLButtonElement)) return;
+        const digit = node.dataset.digit;
+        if (digit == null || !/^\d$/.test(digit)) return;
+        node.whenClick(() => {
+            pushDigit(digit);
+        });
+    });
+
+    UI.qtyCalcSheet.querySelectorAll('[data-pack]').forEach((node) => {
+        if (!(node instanceof HTMLButtonElement)) return;
+        const field = node.dataset.pack;
+        if (field !== 'per' && field !== 'packs' && field !== 'loose') return;
+        node.whenClick(() => {
+            packField = field;
+            UI.calcPackHint.classList.add('hidden');
+            paintCalc();
+        });
     });
 
     UI.nameInput.when('input', () => {
@@ -146,6 +204,156 @@ function loadListeners() {
         e.preventDefault();
         if (key === 'y') redoLast();
         else undoLast();
+    });
+
+    document.when('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (!UI.qtyCalcSheet.classList.contains('hidden')) {
+            e.preventDefault();
+            closeQtyCalc();
+            return;
+        }
+        if (!UI.barcodeScanSheet.classList.contains('hidden')) {
+            e.preventDefault();
+            closeBarcodeScan();
+        }
+    });
+}
+
+/** @type {'units' | 'packs'} */
+let calcMode = 'units';
+let unitsText = '';
+let unitsReplace = false;
+/** @type {{ per: string, packs: string, loose: string }} */
+let packText = { per: '', packs: '', loose: '' };
+/** @type {'per' | 'packs' | 'loose'} */
+let packField = 'per';
+
+/** חיפוש לפי הטקסט בשדה השם. לא בוחר שורה מסומנת ברשימת ההשלמה. */
+async function searchNameFromField() {
+    const name = UI.nameInput.value.trim();
+    if (!name) {
+        UI.nameInput.focus();
+        return;
+    }
+    const item = await actions.getItemByName(name);
+    hideSuggest();
+    if (item && item !== EMPTY_ITEM_FORM)
+        itemUpdated(item);
+    else
+        UI.nameInput.focus();
+}
+
+function closeBarcodeScan() {
+    UI.barcodeScanSheet.classList.add('hidden');
+    UI.barcodeInput.focus();
+}
+
+function hideQtyCalc() {
+    UI.qtyCalcSheet.classList.add('hidden');
+}
+
+function closeQtyCalc() {
+    hideQtyCalc();
+    UI.qtyInput.focus();
+}
+
+function openQtyCalc() {
+    UI.barcodeScanSheet.classList.add('hidden');
+    const current = UI.qtyInput.value.trim();
+    unitsText = /^(?:0|[1-9]\d{0,5})$/.test(current) ? current : '';
+    unitsReplace = unitsText !== '';
+    packText = { per: '', packs: '', loose: '' };
+    packField = 'per';
+    calcMode = 'units';
+    UI.calcPackHint.classList.add('hidden');
+    paintCalc();
+    UI.qtyCalcSheet.classList.remove('hidden');
+}
+
+/** @param {'units' | 'packs'} mode */
+function setCalcMode(mode) {
+    calcMode = mode;
+    UI.calcPackHint.classList.add('hidden');
+    paintCalc();
+}
+
+/** @param {string} digit */
+function pushDigit(digit) {
+    UI.calcPackHint.classList.add('hidden');
+    if (calcMode === 'units') {
+        if (unitsReplace || unitsText === '' || unitsText === '0') unitsText = digit;
+        else if (unitsText.length < 6) unitsText += digit;
+        unitsReplace = false;
+    } else {
+        const current = packText[packField];
+        if (current === '' || current === '0') packText[packField] = digit;
+        else if (current.length < 6) packText[packField] += digit;
+    }
+    paintCalc();
+}
+
+function backspaceCalc() {
+    UI.calcPackHint.classList.add('hidden');
+    if (calcMode === 'units') {
+        if (unitsReplace) {
+            unitsText = '';
+            unitsReplace = false;
+        } else {
+            unitsText = unitsText.slice(0, -1);
+        }
+    } else {
+        packText[packField] = packText[packField].slice(0, -1);
+    }
+    paintCalc();
+}
+
+/** @param {string} text */
+function packNumber(text) {
+    if (text === '') return 0;
+    const value = parseInt(text, 10);
+    return Number.isNaN(value) ? 0 : value;
+}
+
+function confirmQtyCalc() {
+    if (calcMode === 'units') {
+        if (unitsText === '') return;
+        UI.qtyInput.value = String(parseInt(unitsText, 10));
+    } else {
+        const per = packNumber(packText.per);
+        const packs = packNumber(packText.packs);
+        const loose = packNumber(packText.loose);
+        if (packs > 0 && per === 0) {
+            UI.calcPackHint.classList.remove('hidden');
+            return;
+        }
+        UI.qtyInput.value = String(packTotal(per, packs, loose));
+    }
+    hideQtyCalc();
+    UI.qtyInput.focus();
+    UI.qtyInput.select();
+}
+
+function paintCalc() {
+    const units = calcMode === 'units';
+    UI.calcModeUnits.classList.toggle('is-active', units);
+    UI.calcModePacks.classList.toggle('is-active', !units);
+    UI.calcModeUnits.setAttribute('aria-pressed', units ? 'true' : 'false');
+    UI.calcModePacks.setAttribute('aria-pressed', units ? 'false' : 'true');
+    UI.calcUnitsDisplay.textContent = unitsText;
+    UI.calcUnitsDisplay.classList.toggle('hidden', !units);
+    UI.calcPackPane.classList.toggle('hidden', units);
+    UI.calcPer.textContent = packText.per === '' ? '0' : packText.per;
+    UI.calcPacks.textContent = packText.packs === '' ? '0' : packText.packs;
+    UI.calcLoose.textContent = packText.loose === '' ? '0' : packText.loose;
+    UI.calcTotal.textContent = String(packTotal(
+        packNumber(packText.per),
+        packNumber(packText.packs),
+        packNumber(packText.loose),
+    ));
+    UI.qtyCalcSheet.querySelectorAll('[data-pack]').forEach((node) => {
+        if (!(node instanceof HTMLElement)) return;
+        node.classList.toggle('is-active', node.dataset.pack === packField);
     });
 }
 

@@ -76,8 +76,168 @@
 }
 
 .barcode-field,
-.name-field {
+.name-field,
+.qty-field {
    position: relative;
+}
+
+.field-control {
+   position: relative;
+}
+
+.field-control input {
+   padding-inline-end: 44px;
+}
+
+.field-tool {
+   position: absolute;
+   inset-inline-end: 0;
+   inset-block: 0;
+   inline-size: 44px;
+   display: grid;
+   place-items: center;
+   margin: 0;
+   padding: 0;
+   border: 0;
+   border-radius: 0;
+   background: transparent;
+   color: var(--ui-text-muted);
+   box-shadow: none;
+}
+
+.field-tool:hover,
+.field-tool:active {
+   background: transparent;
+   color: var(--ui-primary);
+   filter: none;
+   transform: none;
+}
+
+.field-tool svg {
+   width: 22px;
+   height: 22px;
+   display: block;
+}
+
+.qty-field input[type="number"] {
+   appearance: textfield;
+}
+
+.qty-field input[type="number"]::-webkit-outer-spin-button,
+.qty-field input[type="number"]::-webkit-inner-spin-button {
+   -webkit-appearance: none;
+   margin: 0;
+}
+
+.field-sheet {
+   position: fixed;
+   inset: 0;
+   z-index: 50;
+   display: grid;
+   place-items: center;
+   padding: 16px;
+   background: rgba(15, 23, 42, 0.45);
+}
+
+.field-sheet-card {
+   width: min(420px, 100%);
+   background: var(--ui-surface);
+   color: var(--ui-text);
+   border-radius: 12px;
+   padding: 20px;
+   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+}
+
+.field-sheet-card h3 {
+   margin: 0;
+}
+
+.scan-frame {
+   height: 220px;
+   margin: 16px 0 12px;
+   border: 2px dashed var(--ui-border);
+   border-radius: 12px;
+   background:
+      linear-gradient(var(--ui-primary), var(--ui-primary)) center / 72% 2px no-repeat,
+      var(--ui-bg);
+}
+
+.scan-note {
+   margin: 0;
+   color: var(--ui-text-muted);
+   text-align: center;
+}
+
+.calc-modes {
+   display: grid;
+   grid-template-columns: 1fr 1fr;
+   gap: 8px;
+   margin: 16px 0 12px;
+}
+
+.calc-modes button,
+.calc-pack-row,
+.calc-pad button {
+   background: transparent;
+   color: var(--ui-text);
+   border: 1px solid var(--ui-border);
+   filter: none;
+}
+
+.calc-modes button.is-active,
+.calc-pack-row.is-active {
+   border-color: var(--ui-primary);
+   box-shadow: var(--ui-focus-ring);
+}
+
+.calc-display {
+   min-height: 56px;
+   margin: 0 0 12px;
+   padding: 8px 12px;
+   text-align: center;
+   font-size: 32px;
+   font-weight: 700;
+   border: 1px solid var(--ui-border);
+   border-radius: 8px;
+}
+
+.calc-pack-row {
+   width: 100%;
+   justify-content: space-between;
+   margin-bottom: 8px;
+}
+
+.calc-total {
+   margin: 4px 0 8px;
+   text-align: center;
+   font-size: 18px;
+}
+
+.calc-pad {
+   direction: ltr;
+   display: grid;
+   grid-template-columns: repeat(3, 1fr);
+   gap: 8px;
+   margin-top: 8px;
+}
+
+.calc-pad button {
+   min-height: 48px;
+   font-size: 20px;
+}
+
+.calc-zero {
+   grid-column: span 2;
+}
+
+.calc-actions {
+   display: flex;
+   gap: 8px;
+   margin-top: 16px;
+}
+
+.calc-actions button {
+   flex: 1;
 }
 
 .field-hint {

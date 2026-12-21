@@ -105,19 +105,45 @@
                     <div class="grid-form">
                         <label for="barcodeInput">סרוק ברקוד</label>
                         <div class="barcode-field">
-                            <input type="text" id="barcodeInput" autocomplete="off" autofocus placeholder="המתן לסריקה...">
+                            <div class="field-control">
+                                <input type="text" id="barcodeInput" autocomplete="off" autofocus placeholder="המתן לסריקה...">
+                                <button type="button" id="scanBarcodeBtn" class="field-tool" aria-label="סריקת ברקוד">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M4 8V5h3M16 5h3v3M20 16v3h-3M8 20H5v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M7 12h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                    </svg>
+                                </button>
+                            </div>
                             <p id="emptyItemHint" class="field-hint hidden">אין שום מידע על הפריט</p>
                         </div>
 
                         <label for="nameInput">שם פריט</label>
                         <div class="name-field">
-                            <input type="text" id="nameInput" autocomplete="off">
+                            <div class="field-control">
+                                <input type="text" id="nameInput" autocomplete="off">
+                                <button type="button" id="searchNameBtn" class="field-tool" aria-label="חיפוש לפי שם">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                                        <path d="M16 16l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                    </svg>
+                                </button>
+                            </div>
                             <ul id="nameSuggest" class="name-suggest hidden" role="listbox"></ul>
                             <p id="nameEmptyHint" class="field-hint hidden">לא נמצא פריט כזה</p>
                         </div>
 
                         <label for="qtyInput">כמות להוספה</label>
-                        <input type="number" id="qtyInput" value="1" min="1">
+                        <div class="qty-field">
+                            <div class="field-control">
+                                <input type="number" id="qtyInput" value="1" min="1">
+                                <button type="button" id="openQtyCalcBtn" class="field-tool" aria-label="מחשבון כמות">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <rect x="5" y="3" width="14" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                                        <path d="M8 7.5h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
                     <p id="missingProductHint" class="missing-product hidden">לא הוזן מוצר</p>
@@ -145,6 +171,61 @@
                         <tbody id="inventoryBody">
                         </tbody>
                     </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="barcodeScanSheet" class="field-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="barcodeScanTitle">
+            <div class="field-sheet-card">
+                <div class="flex between">
+                    <h3 id="barcodeScanTitle">סריקת ברקוד</h3>
+                    <button type="button" id="closeBarcodeScanBtn" class="icon-close-btn" aria-label="סגירה">&times;</button>
+                </div>
+                <div class="scan-frame"></div>
+                <p class="scan-note">צילום מהמצלמה יחובר כאן</p>
+            </div>
+        </div>
+
+        <div id="qtyCalcSheet" class="field-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="qtyCalcTitle">
+            <div class="field-sheet-card">
+                <h3 id="qtyCalcTitle">כמות</h3>
+                <div class="calc-modes">
+                    <button type="button" id="calcModeUnits" aria-pressed="true">יחידות</button>
+                    <button type="button" id="calcModePacks" aria-pressed="false">מארזים</button>
+                </div>
+                <p id="calcUnitsDisplay" class="calc-display"></p>
+                <div id="calcPackPane" class="hidden">
+                    <button type="button" class="calc-pack-row is-active" data-pack="per">
+                        <span>יחידות במארז</span>
+                        <strong id="calcPer">0</strong>
+                    </button>
+                    <button type="button" class="calc-pack-row" data-pack="packs">
+                        <span>מארזים</span>
+                        <strong id="calcPacks">0</strong>
+                    </button>
+                    <button type="button" class="calc-pack-row" data-pack="loose">
+                        <span>יחידות בודדות</span>
+                        <strong id="calcLoose">0</strong>
+                    </button>
+                    <p class="calc-total">סה"כ <strong id="calcTotal">0</strong></p>
+                    <p id="calcPackHint" class="field-hint hidden">יש מארזים בלי יחידות במארז</p>
+                </div>
+                <div class="calc-pad">
+                    <button type="button" data-digit="7">7</button>
+                    <button type="button" data-digit="8">8</button>
+                    <button type="button" data-digit="9">9</button>
+                    <button type="button" data-digit="4">4</button>
+                    <button type="button" data-digit="5">5</button>
+                    <button type="button" data-digit="6">6</button>
+                    <button type="button" data-digit="1">1</button>
+                    <button type="button" data-digit="2">2</button>
+                    <button type="button" data-digit="3">3</button>
+                    <button type="button" id="calcBackspace" aria-label="מחיקה">⌫</button>
+                    <button type="button" data-digit="0" class="calc-zero">0</button>
+                </div>
+                <div class="calc-actions">
+                    <button type="button" id="calcConfirmBtn">אישור</button>
+                    <button type="button" id="calcCancelBtn" class="btn outline">ביטול</button>
                 </div>
             </div>
         </div>

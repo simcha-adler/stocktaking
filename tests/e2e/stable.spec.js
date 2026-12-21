@@ -297,6 +297,75 @@ test('התקן אפליקציה בתפריט תמיד גלוי, ובלי הצע�
     await expect(page.locator('span').filter({ hasText: 'הדפדפן לא מציע התקנה כרגע.' })).toBeVisible();
 });
 
+test('סמל החיפוש מחפש את הטקסט גם כשיש שורה מסומנת', async ({ page }) => {
+    await importCatalog(page, ['1,111,חלב טרי', '2,222,חלב עמיד']);
+    await openCount(page);
+    await page.locator('#nameInput').fill('חלב');
+    await expect(page.locator('#nameSuggest li').nth(0)).toHaveClass(/active/);
+    await page.locator('#searchNameBtn').click();
+    await expect(page.getByText('כמה מוצרים מתאימים לשם')).toBeVisible();
+    await expect(page.locator('#nameInput')).toHaveValue('חלב');
+    await page.getByRole('button', { name: 'ביטול', exact: true }).click();
+    await expect(page.locator('#nameInput')).toHaveValue('חלב');
+});
+
+test('מחשבון מארזים כותב כמות, וביטול לא משנה', async ({ page }) => {
+    await openCount(page);
+    await expect(page.locator('#qtyInput')).toHaveValue('1');
+    await page.locator('#openQtyCalcBtn').click();
+    await expect(page.locator('#qtyCalcSheet')).toBeVisible();
+    await expect(page.locator('#calcModeUnits')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#calcCancelBtn').click();
+    await expect(page.locator('#qtyCalcSheet')).toBeHidden();
+    await expect(page.locator('#qtyInput')).toHaveValue('1');
+
+    await page.locator('#openQtyCalcBtn').click();
+    await page.locator('[data-digit="4"]').click();
+    await page.locator('#calcConfirmBtn').click();
+    await expect(page.locator('#qtyInput')).toHaveValue('4');
+
+    await page.locator('#openQtyCalcBtn').click();
+    await page.locator('#calcModePacks').click();
+    await page.locator('[data-digit="1"]').click();
+    await page.locator('[data-digit="2"]').click();
+    await page.locator('[data-pack="packs"]').click();
+    await page.locator('[data-digit="3"]').click();
+    await page.locator('[data-pack="loose"]').click();
+    await page.locator('[data-digit="2"]').click();
+    await expect(page.locator('#calcTotal')).toHaveText('38');
+    await page.locator('#calcConfirmBtn').click();
+    await expect(page.locator('#qtyInput')).toHaveValue('38');
+
+    await page.locator('#openQtyCalcBtn').click();
+    await page.locator('#calcModePacks').click();
+    await page.locator('[data-pack="packs"]').click();
+    await page.locator('[data-digit="2"]').click();
+    await page.locator('#calcConfirmBtn').click();
+    await expect(page.locator('#calcPackHint')).toBeVisible();
+    await expect(page.locator('#calcPackHint')).toHaveText('יש מארזים בלי יחידות במארז');
+    await expect(page.locator('#qtyInput')).toHaveValue('38');
+    await page.locator('#calcCancelBtn').click();
+});
+
+test('סמל הסריקה פותח מסגרת בלי מצלמה', async ({ page }) => {
+    await openCount(page);
+    await page.evaluate(() => {
+        const devices = navigator.mediaDevices;
+        if (!devices) return;
+        devices.getUserMedia = () => {
+            globalThis.document.documentElement.dataset.camera = 'called';
+            return Promise.reject(new Error('camera'));
+        };
+    });
+    await page.locator('#scanBarcodeBtn').click();
+    await expect(page.locator('#barcodeScanSheet')).toBeVisible();
+    await expect(page.getByText('צילום מהמצלמה יחובר כאן')).toBeVisible();
+    await expect(page.locator('#barcodeScanSheet video')).toHaveCount(0);
+    await expect(page.locator('html')).not.toHaveAttribute('data-camera', 'called');
+    await page.locator('#closeBarcodeScanBtn').click();
+    await expect(page.locator('#barcodeScanSheet')).toBeHidden();
+});
+
 test('בלי קטלוג והתראה דלוקה, שורת הבית אומרת שייפתח טופס', async ({ page }) => {
     await page.locator('#openHamburgerBtn').click();
     await page.locator('#openSettingsBtn').click();

@@ -30,12 +30,30 @@ type UI = {
         endScanBtn: HTMLButtonElement
         closeCountBtn: HTMLButtonElement
         barcodeInput: HTMLInputElement
+        scanBarcodeBtn: HTMLButtonElement
+        barcodeScanSheet: HTMLDivElement
+        closeBarcodeScanBtn: HTMLButtonElement
         emptyItemHint: HTMLParagraphElement
         nameInput: HTMLInputElement
+        searchNameBtn: HTMLButtonElement
         nameSuggest: HTMLUListElement
         nameEmptyHint: HTMLParagraphElement
         missingProductHint: HTMLParagraphElement
         qtyInput: HTMLInputElement
+        openQtyCalcBtn: HTMLButtonElement
+        qtyCalcSheet: HTMLDivElement
+        calcModeUnits: HTMLButtonElement
+        calcModePacks: HTMLButtonElement
+        calcUnitsDisplay: HTMLParagraphElement
+        calcPackPane: HTMLDivElement
+        calcPer: HTMLElement
+        calcPacks: HTMLElement
+        calcLoose: HTMLElement
+        calcTotal: HTMLElement
+        calcPackHint: HTMLParagraphElement
+        calcBackspace: HTMLButtonElement
+        calcConfirmBtn: HTMLButtonElement
+        calcCancelBtn: HTMLButtonElement
         addBtn: HTMLButtonElement
         saveToFile: HTMLButtonElement
         openEditBtn: HTMLButtonElement

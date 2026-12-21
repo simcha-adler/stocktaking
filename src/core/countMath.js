@@ -24,3 +24,13 @@ export function classifyQtyInput(qty, overwrite) {
     if (qty === 0 && !overwrite) return 'ignore';
     return 'continue';
 }
+
+/**
+ * סה"כ יחידות: יחידות במארז כפול מספר המארזים, ועוד יחידות בודדות.
+ * @param {number} unitsPerPack
+ * @param {number} packs
+ * @param {number} loose
+ */
+export function packTotal(unitsPerPack, packs, loose) {
+    return unitsPerPack * packs + loose;
+}
