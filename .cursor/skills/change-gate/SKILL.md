@@ -15,13 +15,16 @@ description: >-
 מעדכנים רק קטע שנעשה שקרי. לא משכתבים קובץ שלם.
 
 - `AGENTS.md` — ההתנהגות בפועל: זרימה, שדה, API של מודול, באג בסעיף 9, פקודות בסעיף 2.
+- `tests/e2e/README.md` — כשמשתנים id, טקסט כפתור, או דיאלוג שהמפה מתארת.
 - `PLAN.md` — רק כשהחלטה או סטטוס של פריט מתוכנן השתנו.
 - `doc/*.d.ts` — כשצורת אובייקט ציבורי (כמו `item`) השתנתה.
 - `משימות.txt` — לא נוגעים.
 
 ## לפני שאומרים שנגמר
 
-להריץ `npm run check`. היא עוצרת בכשלון הראשון: ESLint (`src/`, `tests/`, `public/sw.js`, קבצי config), אחר כך `tsc -p jsconfig.json --noEmit`, אחר כך `vitest run`.
+להריץ `npm run check`. היא עוצרת בכשלון הראשון: ESLint (`src/`, `tests/`, `public/sw.js`, קבצי config), אחר כך `tsc -p jsconfig.json --noEmit`, אחר כך `vitest run`. היא לא מריצה בדיקות מסך.
+
+שינוי שהמשתמש רואה או מפעיל: `npm run e2e` לפי `.cursor/rules/e2e.mdc`. לא סיור בדפדפן.
 
 כשלון מכני (משתנה מת, import מיותר, טיפוס JSDoc חסר, כלל ESLint) — לתקן ולהריץ שוב.
 
