@@ -42,7 +42,7 @@ test('חיפוש שם מ-3 תווים בלי התאמה מציג הינט', asyn
     await expect(page.locator('#nameEmptyHint')).toBeHidden();
 });
 
-test('בטופס יצירה Enter יורד לשדה הבא ואז ל«הוסף»', async ({ page }) => {
+test('בטופס יצירה Enter יורד לשדה הבא ובשם יוצר את המוצר', async ({ page }) => {
     await importCatalog(page, ['100,7290000000011,חלב']);
     await openCount(page);
     await scan(page, '7290000000099');
@@ -60,11 +60,6 @@ test('בטופס יצירה Enter יורד לשדה הבא ואז ל«הוסף»
     await expect(dialog.locator('input[name="name"]')).toBeFocused();
 
     await dialog.locator('input[name="name"]').press('Enter');
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'הוסף', exact: true })).toBeFocused();
-    await expect(page.getByText('נוסף בהצלחה')).toHaveCount(0);
-
-    await dialog.getByRole('button', { name: 'הוסף', exact: true }).press('Enter');
     await expect(dialog).toBeHidden();
     await expect(page.locator('.fb-toast-text', { hasText: 'נוסף בהצלחה' })).toBeVisible();
 });

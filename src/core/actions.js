@@ -232,64 +232,21 @@ async function getItemByName(name) {
 }
 
 /**
- * בטופס היצירה Enter יורד לשדה הבא, ובשדה האחרון מעביר ל«הוסף».
- * Feedback שולח את הטופס ב-Enter, ואין לו אפשרות לשנות את זה.
- * @returns {() => void}
- */
-function armCreateFormEnter() {
-    /** @param {KeyboardEvent} e */
-    const onKey = (e) => {
-        if (e.key !== 'Enter') return;
-        const target = e.target;
-        if (!(target instanceof HTMLElement)) return;
-        const form = target.closest('#fb-dynamic-form');
-        if (!(form instanceof HTMLFormElement)) return;
-        if (target instanceof HTMLButtonElement) return;
-        if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement))
-            return;
-
-        e.preventDefault();
-        if (e.repeat) return;
-
-        const fields = [...form.querySelectorAll('input, select, textarea')].filter((el) => {
-            return (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)
-                && !el.disabled;
-        });
-        const index = fields.findIndex((el) => el === target);
-        const next = index >= 0 ? fields[index + 1] : undefined;
-        if (next instanceof HTMLElement) {
-            next.focus();
-            return;
-        }
-        const submit = form.querySelector('button[type="submit"]');
-        if (submit instanceof HTMLElement) submit.focus();
-    };
-    document.addEventListener('keydown', onKey, true);
-    return () => document.removeEventListener('keydown', onKey, true);
-}
-
-/**
  * אחראי על כל תהליך יצירת פריט חדש
  * @param {string} barcode 
  * @returns {Promise<item | null | typeof EMPTY_ITEM_FORM>}
  */
 async function createItem(barcode = '') {
-    const stopEnter = armCreateFormEnter();
     /** @type {item | null} */
-    let item;
-    try {
-        item = /** @type {item | null} */ await Feedback.form({
-            title: 'הברקוד לא נמצא בקטלוג',
-            confirmBtn: 'הוסף',
-            fields: [
-                { label: 'מק"ט', name: 'sku' },
-                { label: 'ברקוד', name: 'barcode', default: barcode },
-                { label: 'שם המוצר', name: 'name' }
-            ]
-        });
-    } finally {
-        stopEnter();
-    }
+    const item = /** @type {item | null} */ await Feedback.form({
+        title: 'הברקוד לא נמצא בקטלוג',
+        confirmBtn: 'הוסף',
+        fields: [
+            { label: 'מק"ט', name: 'sku' },
+            { label: 'ברקוד', name: 'barcode', default: barcode },
+            { label: 'שם המוצר', name: 'name' }
+        ]
+    });
 
     if (!item) {
         Sounder.warning();
