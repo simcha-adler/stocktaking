@@ -28,3 +28,11 @@ export function catalogStatusText(catalogSize, alertOn) {
     if (alertOn) return '⚠️ קטלוג לא טעון - ברקוד לא מוכר יפתח טופס יצירה';
     return '⚠️ קטלוג לא טעון - סרוק ברקודים ללא שמות';
 }
+
+/**
+ * הסמל של סטטוס הקטלוג, כשבכותרת הצרה אין מקום למשפט.
+ * @param {number} catalogSize
+ */
+export function catalogStatusMark(catalogSize) {
+    return catalogSize > 0 ? '✅' : '⚠️';
+}

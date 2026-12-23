@@ -44,3 +44,15 @@ export async function scan(page, barcode) {
 export function highlightedRow(page) {
     return page.locator('#inventoryBody tr.highlight-row');
 }
+
+/**
+ * חוזר הביתה אם צריך, ופותח «סגירת ספירה ואיפוס» מהתפריט.
+ * @param {import('@playwright/test').Page} page
+ */
+export async function closeCountFromMenu(page) {
+    if (await page.locator('#scanScreen').isVisible())
+        await page.locator('#endScanBtn').click();
+    await expect(page.locator('#homeScreen')).toBeVisible();
+    await page.locator('#openHamburgerBtn').click();
+    await page.locator('#closeCountBtn').click();
+}

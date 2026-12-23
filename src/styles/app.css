@@ -9,6 +9,8 @@
    overflow: hidden;
    position: relative;
    min-height: 80vh;
+   display: flex;
+   flex-direction: column;
 
    /* ניהול מסכים SPA */
    .screen {
@@ -253,7 +255,7 @@
 .catalog-loading {
    position: absolute;
    inset: 0;
-   z-index: 30;
+   z-index: 40;
    display: flex;
    flex-direction: column;
    align-items: center;
@@ -325,24 +327,221 @@
    }
 }
 
+/* --- כותרת משותפת --- */
+.app-header {
+   position: relative;
+   z-index: 23;
+   background: var(--ui-primary);
+   color: #fff;
+   padding: 10px 16px;
+   height: 72px;
+   box-sizing: border-box;
+   flex-shrink: 0;
+}
+
+.app-header-row {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 12px;
+}
+
+.app-header-brand {
+   display: flex;
+   align-items: center;
+   gap: 10px;
+   min-width: 0;
+}
+
+.app-header-brand > div {
+   min-width: 0;
+}
+
+.app-header-mark {
+   font-size: 2rem;
+   line-height: 1;
+}
+
+.app-header h1,
+.app-header h2,
+.app-header-title {
+   margin: 0;
+   color: #fff;
+   font-size: 1.25rem;
+   white-space: nowrap;
+   overflow: hidden;
+   text-overflow: ellipsis;
+}
+
+.app-header-title {
+   flex: 1;
+   text-align: center;
+}
+
+#catalogStatus {
+   position: relative;
+   margin: 0;
+   color: rgba(255, 255, 255, 0.86);
+   font-size: 14px;
+   min-width: 0;
+   outline: none;
+}
+
+.catalog-status-mark {
+   display: none;
+}
+
+.catalog-status-text {
+   display: block;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+   .catalog-status-mark {
+      display: inline;
+   }
+
+   .catalog-status-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+   }
+}
+
+.app-header-history {
+   display: flex;
+   gap: 4px;
+}
+
+.app-header-btn {
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   width: 44px;
+   height: 44px;
+   padding: 0;
+   border: 0;
+   border-radius: 8px;
+   background: transparent;
+   color: #fff;
+   font-size: 22px;
+   line-height: 1;
+   cursor: pointer;
+   box-shadow: none;
+   filter: none;
+}
+
+.app-header-btn:hover,
+.app-header-btn:active {
+   background: rgba(255, 255, 255, 0.14);
+   color: #fff;
+   filter: none;
+   transform: none;
+}
+
+.app-header-btn svg {
+   width: 22px;
+   height: 22px;
+   display: block;
+}
+
+.app-header [data-tooltip]::after {
+   bottom: auto;
+   top: 100%;
+   transform: translateX(-50%) translateY(8px);
+}
+
+.app-header [data-tooltip]:hover::after,
+.app-header [data-tooltip]:focus-visible::after {
+   transform: translateX(-50%) translateY(4px);
+}
+
+.app-header-history [data-tooltip]::after,
+#catalogStatus[data-tooltip]::after {
+   left: auto;
+   right: 0;
+   transform: translateY(8px);
+}
+
+.app-header-history [data-tooltip]:hover::after,
+.app-header-history [data-tooltip]:focus-visible::after,
+#catalogStatus[data-tooltip]:hover::after,
+#catalogStatus[data-tooltip]:focus-visible::after {
+   transform: translateY(4px);
+}
+
+#openHamburgerBtn[data-tooltip]::after,
+#endScanBtn[data-tooltip]::after,
+#closeHamburgerBtn[data-tooltip]::after,
+.field-tool[data-tooltip]::after {
+   left: 0;
+   transform: translateY(-8px);
+}
+
+#openHamburgerBtn[data-tooltip]::after,
+#endScanBtn[data-tooltip]::after {
+   transform: translateY(8px);
+}
+
+#openHamburgerBtn[data-tooltip]:hover::after,
+#openHamburgerBtn[data-tooltip]:focus-visible::after,
+#endScanBtn[data-tooltip]:hover::after,
+#endScanBtn[data-tooltip]:focus-visible::after {
+   transform: translateY(4px);
+}
+
+#closeHamburgerBtn[data-tooltip]:hover::after,
+#closeHamburgerBtn[data-tooltip]:focus-visible::after,
+.field-tool[data-tooltip]:hover::after,
+.field-tool[data-tooltip]:focus-visible::after {
+   transform: translateY(-4px);
+}
+
+html.tooltips-off [data-tooltip]::after {
+   content: none;
+   display: none;
+}
+
+.visually-hidden {
+   position: absolute;
+   width: 1px;
+   height: 1px;
+   padding: 0;
+   margin: -1px;
+   overflow: hidden;
+   clip: rect(0, 0, 0, 0);
+   white-space: nowrap;
+   border: 0;
+}
+
 /* --- תפריט צד (Hamburger Drawer) --- */
 .side-menu {
-   position: fixed;
-   top: 0;
-   left: -320px;
-   /* מוסתר מחוץ למסך מימין */
-   width: 280px;
-   height: 100vh;
+   position: absolute;
+   top: 72px;
+   left: 0;
+   width: min(280px, 100%);
+   height: calc(100% - 72px);
    background: var(--ui-surface);
-   box-shadow: -5px 0 25px rgba(0, 0, 0, 0.15);
-   transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-   z-index: 2000;
+   box-shadow: 5px 0 25px rgba(0, 0, 0, 0.15);
+   transform: translateX(-100%);
+   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+   z-index: 21;
    display: flex;
    flex-direction: column;
+   visibility: hidden;
 }
 
 .side-menu.open {
-   left: 0;
+   transform: translateX(0);
+   visibility: visible;
 }
 
 .menu-header {
@@ -353,30 +552,48 @@
    border-bottom: 1px solid var(--ui-border);
 }
 
+.menu-header h2 {
+   margin: 0;
+   font-size: 1.1rem;
+}
+
 .menu-content {
-   padding: 16px 0;
+   padding: 8px 0 16px;
    display: flex;
    flex-direction: column;
    overflow-y: auto;
+}
+
+.menu-group {
+   margin: 12px 24px 4px;
+   color: var(--ui-text-muted);
+   font-size: 12px;
+   font-weight: 700;
 }
 
 .menu-item {
    display: flex;
    align-items: center;
    gap: 12px;
-   padding: 16px 24px;
+   padding: 14px 24px;
    background: transparent;
    border: none;
+   border-radius: 0;
    width: 100%;
    text-align: right;
    font-size: 14px;
    font-weight: 500;
    color: var(--ui-text);
    cursor: pointer;
+   box-shadow: none;
+   filter: none;
    transition: background var(--ui-transition), color var(--ui-transition);
 }
 
-.menu-item:hover {
+.menu-item:hover,
+.menu-item:active {
    background: var(--ui-bg);
    color: var(--ui-primary);
+   filter: none;
+   transform: none;
 }

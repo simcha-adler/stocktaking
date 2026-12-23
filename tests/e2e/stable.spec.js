@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from './fixtures.js';
-import { highlightedRow, importCatalog, openCount, scan } from './helpers.js';
+import { closeCountFromMenu, highlightedRow, importCatalog, openCount, scan } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
     await page.goto('/');
@@ -21,7 +21,7 @@ test('טעינת קטלוג מעדכנת את מספר המוצרים במסך �
     await expect(page.locator('#startScanLabel')).toHaveText('ספירה חדשה');
 });
 
-test('הוספה מצטברת נכתבת לטבלה, ביטול מוריד אחת, וסיום היום משאיר ספירה פתוחה', async ({ page }) => {
+test('הוספה מצטברת נכתבת לטבלה, ביטול מוריד אחת, וחזרה לבית משאירה ספירה פתוחה', async ({ page }) => {
     await importCatalog(page, ['100,7290000000011,חלב']);
     await openCount(page);
     await scan(page, '7290000000011');
@@ -123,6 +123,7 @@ test('הגדרות נפתחות מהתפריט ונסגרות בלי שמירה'
     await page.locator('#openSettingsBtn').click();
     await expect(page.getByText('הגדרות מערכת')).toBeVisible();
     await expect(page.getByText('מצב תיקוף רציף')).toBeVisible();
+    await expect(page.getByText('הצג הערות עזר')).toBeVisible();
     await expect(page.getByText('התראה על מוצר לא קיים')).toBeVisible();
     await page.getByRole('button', { name: 'ביטול', exact: true }).click();
     await expect(page.getByText('הגדרות מערכת')).toHaveCount(0);
@@ -151,7 +152,7 @@ test('סגירת ספירה ואיפוס מורידה csv ומשאירה את ה
     await openCount(page);
     await scan(page, '7290000000011');
     await page.locator('#addBtn').click();
-    await page.locator('#closeCountScreenBtn').click();
+    await closeCountFromMenu(page);
     await page.getByRole('button', { name: 'כן, למחוק' }).click();
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'השאר את הקטלוג' }).click();
@@ -249,7 +250,7 @@ test('ייצוא בלי פריטים שנספרו נעצר באלרט', async ({
 test('סגירה בלי ספירה אומרת שהקובץ לא ירד', async ({ page }) => {
     await importCatalog(page, ['100,7290000000011,חלב']);
     await openCount(page);
-    await page.locator('#closeCountScreenBtn').click();
+    await closeCountFromMenu(page);
     await page.getByRole('button', { name: 'כן, למחוק' }).click();
     await page.getByRole('button', { name: 'השאר את הקטלוג' }).click();
     await expect(page.getByText('קובץ הספירה שנסגרה לא ירד כי לא נספרו מוצרים')).toBeVisible();
@@ -372,4 +373,81 @@ test('בלי קטלוג והתראה דלוקה, שורת הבית אומרת ש
     await page.getByText('התראה על מוצר לא קיים').click();
     await page.getByRole('button', { name: 'שמור שינויים' }).click();
     await expect(page.locator('#catalogStatus')).toContainText('טופס יצירה');
+});
+
+test('בספירה אין המבורגר, ויש חזרה לבית עם אנדו ורידו', async ({ page }) => {
+    await expect(page.locator('#openHamburgerBtn')).toBeVisible();
+    await openCount(page);
+    await expect(page.locator('#openHamburgerBtn')).toBeHidden();
+    await expect(page.locator('#endScanBtn')).toBeVisible();
+    await expect(page.locator('#undoBtn')).toBeVisible();
+    await expect(page.locator('#redoBtn')).toBeVisible();
+    await expect(page.locator('#closeCountScreenBtn')).toHaveCount(0);
+    await page.locator('#endScanBtn').click();
+    await expect(page.locator('#homeScreen')).toBeVisible();
+    await expect(page.locator('#openHamburgerBtn')).toBeVisible();
+});
+
+test('התפריט נסגר בהמבורגר, בלחיצה בחוץ וב-Escape', async ({ page }) => {
+    await page.locator('#openHamburgerBtn').click();
+    await expect(page.locator('#hamburgerMenu')).toBeVisible();
+    await expect(page.locator('#openHamburgerBtn')).toHaveAttribute('aria-expanded', 'true');
+
+    await page.locator('#openHamburgerBtn').click();
+    await expect(page.locator('#hamburgerMenu')).toBeHidden();
+
+    await page.locator('#openHamburgerBtn').click();
+    await expect(page.locator('#hamburgerMenu')).toBeVisible();
+    await page.locator('#homeHeader h1').click();
+    await expect(page.locator('#hamburgerMenu')).toBeHidden();
+
+    await page.locator('#openHamburgerBtn').click();
+    await expect(page.locator('#hamburgerMenu')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#hamburgerMenu')).toBeHidden();
+    await expect(page.locator('#openHamburgerBtn')).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('בזמן טעינת קטלוג הכותרת מכוסה', async ({ page }) => {
+    const csv = ['sku,barcode,name', '100,7290000000011,חלב'].join('\n');
+    const covered = page.waitForFunction(() => {
+        const doc = globalThis.document;
+        const loading = doc.getElementById('catalogLoading');
+        const btn = doc.getElementById('openHamburgerBtn');
+        if (!loading || !btn || loading.classList.contains('hidden')) return false;
+        const box = btn.getBoundingClientRect();
+        const el = doc.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return Boolean(el && el.closest('#catalogLoading'));
+    });
+    await page.locator('#csvInput').setInputFiles({
+        name: 'catalog.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(csv, 'utf8'),
+    });
+    await covered;
+    await expect(page.locator('#csvMappingModal')).toBeVisible();
+});
+
+test('פתיחת הגדרות סוגרת את התפריט, ולחיצה על כותרת קבוצה משאירה אותו', async ({ page }) => {
+    await page.locator('#openHamburgerBtn').click();
+    await expect(page.locator('#hamburgerMenu')).toBeVisible();
+    await page.locator('.menu-group').first().click();
+    await expect(page.locator('#hamburgerMenu')).toBeVisible();
+    await page.locator('#openSettingsBtn').click();
+    await expect(page.locator('#hamburgerMenu')).toBeHidden();
+    await expect(page.getByText('הגדרות מערכת')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByText('הגדרות מערכת')).toHaveCount(0);
+});
+
+test('כיבוי הערות עזר נשמר, והסמלים נשארים עם שם נגיש', async ({ page }) => {
+    await page.locator('#openHamburgerBtn').click();
+    await page.locator('#openSettingsBtn').click();
+    await page.getByText('הצג הערות עזר').click();
+    await page.getByRole('button', { name: 'שמור שינויים' }).click();
+    await expect(page.locator('html')).toHaveClass(/tooltips-off/);
+    await expect(page.locator('#openHamburgerBtn')).toHaveAttribute('aria-label', 'תפריט');
+
+    await page.reload();
+    await expect(page.locator('html')).toHaveClass(/tooltips-off/);
 });

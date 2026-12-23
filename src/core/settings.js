@@ -3,16 +3,18 @@
 import { Feedback } from '@simcha-adler/feedback-ui';
 import { countPrefs } from './countPrefs.js';
 
-/** @type {{ maxTableSize: number, continuousMode: boolean }} */
+/** @type {{ maxTableSize: number, continuousMode: boolean, showTooltips: boolean }} */
 const defaultSettings = {
     maxTableSize: 5,
-    continuousMode: false
+    continuousMode: false,
+    showTooltips: true
 };
 
 /** @type {Record<keyof typeof defaultSettings, { label: string, type: 'checkbox' | 'number', min?: number }>} */
 const designSettings = {
     maxTableSize: { label: 'הצג מספר פעולות אחרונות', type: 'number', min: 1 },
-    continuousMode: { label: 'מצב תיקוף רציף', type: 'checkbox' }
+    continuousMode: { label: 'מצב תיקוף רציף', type: 'checkbox' },
+    showTooltips: { label: 'הצג הערות עזר', type: 'checkbox' }
 };
 
 /** @type {Record<keyof typeof defaultSettings, boolean | number>} */
@@ -57,7 +59,7 @@ function saveToLocalStorage() {
 }
 
 function apply() {
-
+    document.documentElement.classList.toggle('tooltips-off', settings.showTooltips !== true);
 }
 
 /** @param {keyof typeof defaultSettings} name */

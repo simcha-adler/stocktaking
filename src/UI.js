@@ -1,4 +1,3 @@
-
 /**@type {UI} */
 export let UI;
 
@@ -13,6 +12,9 @@ export function createUI() {
         homeScreen: $('homeScreen'),
         scanScreen: $('scanScreen'),
         catalogLoading: $('catalogLoading'),
+        homeHeader: $('homeHeader'),
+        countHeader: $('countHeader'),
+        announcer: $('announcer'),
 
         csvMappingModal: $('csvMappingModal'),
 
@@ -45,7 +47,6 @@ export function createUI() {
 
         COUNTER: {
             endScanBtn: $('endScanBtn'),
-            closeCountBtn: $('closeCountScreenBtn'),
             barcodeInput: $('barcodeInput'),
             scanBarcodeBtn: $('scanBarcodeBtn'),
             barcodeScanSheet: $('barcodeScanSheet'),

@@ -4,6 +4,9 @@ type UI = {
     homeScreen: HTMLElement
     scanScreen: HTMLElement
     catalogLoading: HTMLElement
+    homeHeader: HTMLElement
+    countHeader: HTMLElement
+    announcer: HTMLElement
 
     csvMappingModal: HTMLDivElement
 
@@ -28,7 +31,6 @@ type UI = {
 
     COUNTER: {
         endScanBtn: HTMLButtonElement
-        closeCountBtn: HTMLButtonElement
         barcodeInput: HTMLInputElement
         scanBarcodeBtn: HTMLButtonElement
         barcodeScanSheet: HTMLDivElement

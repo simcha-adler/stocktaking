@@ -13,16 +13,15 @@ import { Modals } from './modalsManager.js';
 import { renderTable, resetCountingForm } from './counter.js';
 import { alertSaveFailed } from '../core/persistAlert.js';
 
-const UI = primaryUI.HOME;
-
 function closeMenu() {
-    UI.hamburgerMenu.classList.remove('open');
+    Modals.homeScreen.closeMenu();
 }
 
 function returnHome() {
     resetCountingForm();
     primaryUI.scanScreen.removeClass('active');
     primaryUI.homeScreen.addClass('active');
+    Modals.homeScreen.showHomeHeader();
     Modals.homeScreen.refresh();
 }
 
@@ -30,6 +29,7 @@ export async function openCountScreen() {
     resetCountingForm();
     primaryUI.homeScreen.removeClass('active');
     primaryUI.scanScreen.addClass('active');
+    Modals.homeScreen.showCountHeader();
     await logger.reconnectBackup();
     primaryUI.COUNTER.barcodeInput.focus();
     renderTable();

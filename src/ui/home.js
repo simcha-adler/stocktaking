@@ -1,4 +1,3 @@
-
 import { Catalog } from "../core/catalog.js";
 import { UI as primaryUI } from "../UI.js";
 import { installApp } from "../services/install.js";
@@ -11,7 +10,7 @@ import { inventory } from "../core/inventory.js";
 import { closeAndReset, deleteCatalogFromMenu, downloadCsv, openCountScreen, restoreBackupFromMenu, startNewCount } from "./sessionActions.js";
 import { countSession } from "../core/countSession.js";
 import { countPrefs } from "../core/countPrefs.js";
-import { catalogStatusText } from "../core/catalogDelete.js";
+import { catalogStatusMark, catalogStatusText } from "../core/catalogDelete.js";
 const UI = primaryUI.HOME;
 
 
@@ -40,7 +39,6 @@ function loadListeners() {
     });
 
     UI.reloadCatalogBtn.whenClick(() => {
-        UI.hamburgerMenu.classList.remove('open');
         UI.csvInput.click();
     });
 
@@ -79,15 +77,33 @@ function loadListeners() {
         else
             exportToExcel(items);
     });
-    // --- שליטה בתפריט ההמבורגר ---
-    // פתיחה
-    UI.openHamburgerBtn.addEventListener('click', () => {
-        UI.hamburgerMenu.classList.add('open');
+    UI.openHamburgerBtn.whenClick(() => {
+        setMenuOpen(!UI.hamburgerMenu.classList.contains('open'));
     });
 
-    // סגירה
     UI.closeHamburgerBtn.whenClick(() => {
-        UI.hamburgerMenu.classList.remove('open');
+        closeMenu();
+    });
+
+    UI.hamburgerMenu.addEventListener('click', (e) => {
+        const target = e.target;
+        if (target instanceof Element && target.closest('.menu-item'))
+            closeMenu();
+    }, true);
+
+    document.when('click', (e) => {
+        if (!menuOpen()) return;
+        const target = e.target;
+        if (!(target instanceof Node)) return;
+        if (UI.hamburgerMenu.contains(target) || UI.openHamburgerBtn.contains(target)) return;
+        closeMenu();
+    });
+
+    document.when('keydown', (e) => {
+        if (e.key === 'Escape' && UI.hamburgerMenu.classList.contains('open')) {
+            e.preventDefault();
+            closeMenu();
+        }
     });
 
     UI.settingsBtn.whenClick(async () => {
@@ -104,9 +120,51 @@ function loadListeners() {
     });
 }
 
+function menuOpen() {
+    return UI.hamburgerMenu.classList.contains('open');
+}
+
+/** @param {boolean} open */
+function setMenuOpen(open) {
+    UI.hamburgerMenu.classList.toggle('open', open);
+    UI.openHamburgerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+        UI.hamburgerMenu.removeAttribute('inert');
+        UI.hamburgerMenu.setAttribute('aria-hidden', 'false');
+        UI.closeHamburgerBtn.focus();
+    } else {
+        const hadFocus = UI.hamburgerMenu.contains(document.activeElement);
+        UI.hamburgerMenu.setAttribute('inert', '');
+        UI.hamburgerMenu.setAttribute('aria-hidden', 'true');
+        if (hadFocus) UI.openHamburgerBtn.focus();
+    }
+}
+
+function closeMenu() {
+    if (menuOpen()) setMenuOpen(false);
+}
+
+function showHomeHeader() {
+    closeMenu();
+    primaryUI.homeHeader.classList.remove('hidden');
+    primaryUI.countHeader.classList.add('hidden');
+}
+
+function showCountHeader() {
+    closeMenu();
+    primaryUI.homeHeader.classList.add('hidden');
+    primaryUI.countHeader.classList.remove('hidden');
+}
+
 function updateHomeUI() {
     const catalogStatus = $('catalogStatus');
-    catalogStatus.textContent = catalogStatusText(Catalog.length(), countPrefs.alertOn());
+    const text = catalogStatusText(Catalog.length(), countPrefs.alertOn());
+    const mark = catalogStatus.querySelector('.catalog-status-mark');
+    const line = catalogStatus.querySelector('.catalog-status-text');
+    if (mark) mark.textContent = catalogStatusMark(Catalog.length());
+    if (line) line.textContent = text;
+    catalogStatus.setAttribute('data-tooltip', text);
+    catalogStatus.setAttribute('aria-label', text);
 
     const startLabel = $('startScanLabel');
     if (startLabel)
@@ -120,5 +178,8 @@ function init() {
 
 export const homeScreen = {
     init,
-    refresh: updateHomeUI
+    refresh: updateHomeUI,
+    closeMenu,
+    showHomeHeader,
+    showCountHeader
 }

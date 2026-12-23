@@ -1,4 +1,3 @@
-
 import { UI as primaryUI } from '../UI.js'
 import { Catalog } from './catalog.js';
 import { inventory } from './inventory.js';
@@ -20,11 +19,14 @@ function init() {
     refresh();
 }
 
+function progressText() {
+    return catalogSize ? Math.round((counts / catalogSize) * 100) : 0;
+}
+
 function refresh() {
     UI.statItems.textContent = String(counts);
     UI.statTotal.textContent = String(total);
-    const progress = catalogSize ? Math.round((counts / catalogSize) * 100) : 0;
-    UI.statProgress.textContent = `${progress}%`;
+    UI.statProgress.textContent = `${progressText()}%`;
 }
 
 /**@param {number} def  */

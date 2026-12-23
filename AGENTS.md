@@ -58,7 +58,7 @@
 
 ```
 סופר מלאי/
-├── index.html              ← מסך בית + ספירה + מודאל מיפוי ייבוא (`csvMappingModal`)
+├── index.html              ← כותרת משותפת + תפריט + מסך בית + ספירה + מודאל מיפוי ייבוא (`csvMappingModal`)
 ├── package.json, vite.config.js, playwright.config.js, jsconfig.json
 ├── public/
 │   ├── manifest.json
@@ -97,7 +97,7 @@
 
 זרימה טיפוסית: כפתור נלחץ → מודול ui קורא את השדות ושולח ל-actions → actions מאמת, מעדכן ליבה, פותח דיאלוג אם צריך → מחזיר תוצאה → מודול ui מעדכן תצוגה.
 
-**הסטייה בפועל מהמבנה:** `statistics.js` כותב למספרי הדשבורד ב-DOM. `settings.js` פותח `Feedback` ולא נוגע ב-DOM. `actions.js` מייבא את `ui/modalsManager.js` ופותח דיאלוג כשצריך. יש import מעגלי: `modalsManager` ↔ `counter` ↔ `actions`, וגם `counter` ↔ `sessionActions`. הקריאות עצמן רצות אחרי האתחול.
+**הסטייה בפועל מהמבנה:** `statistics.js` כותב למספרי הדשבורד ב-DOM. `settings.js` פותח `Feedback`, ו-`apply()` שם או מסיר `tooltips-off` על `html`. `actions.js` מייבא את `ui/modalsManager.js` ופותח דיאלוג כשצריך. יש import מעגלי: `modalsManager` ↔ `counter` ↔ `actions`. הקריאות עצמן רצות אחרי האתחול.
 
 ---
 
@@ -180,9 +180,9 @@ type item = { sku?: string|number, name?: string, barcode?: string, barcode2?: s
 - **המזהה הוא ה-`sku` של המשתמש** (בקופה הוא ייחודי). כשאין מק"ט נוצר מזהה עם קידומת `$$__sf--`. אין שדה נפרד. בייצוא המק"ט הזה יוצא ריק.
 - **`countId` ו-`startedAt`** ב-`system`: נוצרים בעלייה אם חסרים, ומוחלפים ב"התחל ספירה חדשה" וב"סגירת ספירה ואיפוס".
 - **"ספירה חדשה"** פותחת ספירה. אם אין כמויות ואין יומן ביטול (קטלוג ריק מכמויות לא נחשב), נוצרים `countId` ו-`startedAt` ונכנסים למסך הספירה. אם יש נתוני ספירה, קודם אישור שהכמויות יימחקו ושבשלב הבא בוחרים קטלוג וקובץ, אחר כך בחירה אם להשאיר קטלוג בלי כמויות, ואם להוריד CSV או Excel. אם בוחרים קובץ ואין מוצרים שנספרו, אלרט «אין מוצרים שנספרו» ואין הורדה. ביטול עוצר לפני מחיקה. אחר כך מחיקה, מזהה חדש, ניתוק מהקובץ החי, הצעה לחבר קובץ חדש, וכניסה למסך. הכפתור הראשי מציג "ספירה חדשה" כשאין נתוני ספירה, ו"המשך בספירה" כשיש — ואז הוא רק נכנס למסך. הקובץ הישן נשאר על הדיסק.
-- **"סגירת ספירה ואיפוס"** (תפריט ומסך הספירה): אישור שהכמויות יימחקו, שבשלב הבא בוחרים קטלוג, ושאחר כך יורד קובץ אם נספרו מוצרים. שאלה אחת — להשאיר את הקטלוג, עם התראה שמחיקת נתוני האתר תמחק גם אותו. אם נספרו מוצרים, CSV יורד לבד. אם לא, אלרט «קובץ הספירה שנסגרה לא ירד כי לא נספרו מוצרים», והסגירה ממשיכה. אותה מחיקה וניתוק, בלי להציע קובץ חדש. "סיימתי להיום" רק יוצא מהמסך.
+- **"סגירת ספירה ואיפוס"** (רק מהתפריט במסך הבית): אישור שהכמויות יימחקו, שבשלב הבא בוחרים קטלוג, ושאחר כך יורד קובץ אם נספרו מוצרים. שאלה אחת — להשאיר את הקטלוג, עם התראה שמחיקת נתוני האתר תמחק גם אותו. אם נספרו מוצרים, CSV יורד לבד. אם לא, אלרט «קובץ הספירה שנסגרה לא ירד כי לא נספרו מוצרים», והסגירה ממשיכה. אותה מחיקה וניתוק, בלי להציע קובץ חדש. כפתור החזרה בכותרת הספירה רק יוצא מהמסך, בלי מחיקה.
 - **טעינת קטלוג מוסיפה.** לא מחליפה ולא מוחקת. כפילויות sku (מול הקטלוג או בתוך הקובץ) נשאלות בדיאלוג סיכום אחד: דלג על הכול / עדכן את הכול / תור דיאלוגים אחד-אחד. בעדכון, שם וברקודים מהקובץ והכמות שנספרה נשמרת. ביטול דיאלוג הסיכום מבטל את כל הטעינה. ב«בחר אחד אחד», ביטול של מק"ט אחד מדלג עליו והשאר נטען. באשף יש צ'קבוקס "השורה הראשונה היא כותרת" (מסומן כברירת מחדל); אין זיהוי אוטומטי. שורה בלי ערך באף שדה שמופה לא נטענת. מחיקה מלאה של הקטלוג קורית ב"התחל ספירה חדשה" או ב"סגירת ספירה ואיפוס", אם המשתמש בחר לא להשאיר אותו. «מחק קטלוג» בתפריט מוחק רק מוצרים שלא נספרו. מוצר שנספר נשאר עם הכמות, השם והברקוד. רשומות ביטול של מוצר שנמחק יורדות מהיומן. סימון «נטען קובץ» יורד. בחירה ידנית של ההתראה נשארת עד איפוס הספירה.
-- **יומן הפעולות האחרונות.** `{sku, type: ADD|SET, delta, prevQty, newQty, wasCounted, ts}` ב-`actionLog`, נשמר ב-store `undo`, באורך `maxTableSize`. משרת תצוגה וביטול, ונפרד מקובץ הגיבוי. ביטול הוא של הפעולה האחרונה (כפתור, או Ctrl+Z כשמסך הספירה פעיל והפוקוס לא בשדה קלט), אחרי וידוא שהמוצר קיים ושהכמות הנוכחית שווה ל-`newQty`; רשומה לא רלוונטית מדולגת (בלי שינוי ובלי שורה בקובץ) והביטול עובר לרשומה שלפניה. ביטול תקין מוסיף שורת `UNDO` לקובץ הגיבוי. «בצע שוב» (כפתור, או Ctrl+Y) מחזיר את הפעולה שבוטלה אם הכמות עדיין שווה לכמות שלפני הביטול, וכותב שורת `REDO`. ספירה חדשה מוחקת את מחסנית הרידו. הרידו לא נשמר ברענון. יצירת מוצר לא נכנסת ליומן, אבל נרשמת בקובץ. מחיקת מוצר עדיין לא קיימת בממשק.
+- **יומן הפעולות האחרונות.** `{sku, type: ADD|SET, delta, prevQty, newQty, wasCounted, ts}` ב-`actionLog`, נשמר ב-store `undo`, באורך `maxTableSize`. משרת תצוגה וביטול, ונפרד מקובץ הגיבוי. ביטול הוא של הפעולה האחרונה (סמל בכותרת הספירה, או Ctrl+Z כשמסך הספירה פעיל והפוקוס לא בשדה קלט), אחרי וידוא שהמוצר קיים ושהכמות הנוכחית שווה ל-`newQty`; רשומה לא רלוונטית מדולגת (בלי שינוי ובלי שורה בקובץ) והביטול עובר לרשומה שלפניה. ביטול תקין מוסיף שורת `UNDO` לקובץ הגיבוי. «בצע שוב» (כפתור, או Ctrl+Y) מחזיר את הפעולה שבוטלה אם הכמות עדיין שווה לכמות שלפני הביטול, וכותב שורת `REDO`. ספירה חדשה מוחקת את מחסנית הרידו. הרידו לא נשמר ברענון. יצירת מוצר לא נכנסת ליומן, אבל נרשמת בקובץ. מחיקת מוצר עדיין לא קיימת בממשק.
 - **קובץ הגיבוי החי: CSV, append-only.** סוגי פעולה בקוד: `ADD_QTY`, `SET_QTY`, `NEW_ITEM`, `UNDO`. מחיקת מוצר (`DELETE_ITEM`) עדיין לא נכתבת, כי אין מחיקת מוצר בממשק. שורות קיימות לא נמחקות ולא נערכות. הקובץ נפרד מיומן הפעולות האחרונות.
 - **אין יומן אירועים ב-IndexedDB.** ביקורת ושחזור אסון הם תפקיד קובץ הגיבוי החי בלבד (בדפדפן תומך).
 - פעולת ספירה (מוצר + `counts` + יומן ביטול) נכתבת בטרנזקציית IndexedDB אחת. **בוצע** ב-`DBManager.saveCountAction`. ביטול ב-`saveUndo`.
@@ -196,7 +196,7 @@ type item = { sku?: string|number, name?: string, barcode?: string, barcode2?: s
 הרשמת ה-Service Worker מנוטרלת בתנאי `&& false`.
 
 ### `src/UI.js`
-`createUI()` בונה את האובייקט `UI` עם הפניות לפי id, מחולק לאזורים: `HOME`, `COUNTER`, `WIZARD_IMPORT`, `DASHBOARD`, ובנוסף `homeScreen`, `scanScreen`, `csvMappingModal`. הפונקציה רצה פעם אחת בטעינת המודול ופעם נוספת ב-app.js.
+`createUI()` בונה את האובייקט `UI` עם הפניות לפי id, מחולק לאזורים: `HOME`, `COUNTER`, `WIZARD_IMPORT`, `DASHBOARD`, ובנוסף `homeScreen`, `scanScreen`, `catalogLoading`, `homeHeader`, `countHeader`, `announcer`, `csvMappingModal`. הפונקציה רצה פעם אחת בטעינת המודול ופעם נוספת ב-app.js.
 מודולים שומרים לעצמם `const UI = primaryUI.X` בזמן הטעינה.
 `COUNTER.saveToFile` מצביע על `$('saveToFile')`. אין אלמנט כזה ב-`index.html`, ואין מאזין שמשתמש בהפניה. `catalogStatus` ו-`startScanLabel` נקראים עם `$()` מתוך `home.js`, לא דרך אובייקט ה-UI.
 
@@ -207,7 +207,7 @@ type item = { sku?: string|number, name?: string, barcode?: string, barcode2?: s
 |---|---|---|
 | `actions.js` | תזמור פעולות | `getItem(barcode)`, `getItemByName(name)`, `counterUpdated({item, qty, overwrite})`, `undoLast()`, `createItem(barcode)` |
 | `catalog.js` | קטלוג + אינדקס ברקודים + ייחודיות מזהים | `load(items)` מוסיף וממזג (הכללים ב-`catalogMerge.js`), `loadFromDB()`, `clear()`, `deleteUncounted()`, `get(sku)`, `getByBarcode(barcode)` (מחזיר `undefined` אם אין), `set(item, toIndexed)` ליצירה בודדת, `searchByName(q)` (קורא ל-`matchItemsByName`), `getAll()`, `isEmpty()`, `length()` |
-| `catalogDelete.js` | מי נשאר במחיקת קטלוג, וטקסט הסטטוס בבית | `splitCatalogDelete`, `catalogStatusText` |
+| `catalogDelete.js` | מי נשאר במחיקת קטלוג, וטקסט הסטטוס בבית | `splitCatalogDelete`, `catalogStatusText`, `catalogStatusMark` |
 | `persistAlert.js` | אלרט אחיד לכישלון שמירה, ואלרט נפרד לפתיחת המאגר | `alertSaveFailed`, `alertDbOpenFailed` |
 | `catalogMerge.js` | סיווג ייבוא, בלי דיאלוג | `classifyImport`, `resolveDuplicate`, `describeDuplicateChoice`, `hasIdentifier`, `skuKey` |
 | `nameSearch.js` | חיפוש שם בלי דיאלוג | `normalizeName`, `matchItemsByName(items, query)`: שאילתה לא ריקה אחרי נרמול, האותיות ברצף. סדר: התאמה מלאה, תחילית, השאר. ריק — מערך ריק |
@@ -215,7 +215,7 @@ type item = { sku?: string|number, name?: string, barcode?: string, barcode2?: s
 | `indexedDB.js` | עטיפת IndexedDB | `init` (ניסיון חוזר אחד), `isOpen`, `saveItemToCatalog`, `saveItemToCounts`, `saveCatalogItems` (בלי מחיקה), `saveCatalogImport` (מוצרים וסימון קובץ יחד), `commitCatalogDelete`, `saveCountAction` / `saveUndo` / `saveUndoLog` / `saveRestore` (טרנזקציה), `saveCatalogBulk` (מוחק וכותב מחדש), `getCatalog`, `getInventory`, `getUndoLog`, `getSystem`, `putSystem`, `saveCountMeta`, `commitSessionReset`, `saveHandle`, `getHandle`, `forgetHandle` |
 | `logger.js` | גיבוי חי לקובץ | `setupLiveBackup()`, `reconnectBackup()`, `syncBackupStatus()`, `replaceBackup()`, `adoptBackupFile()`, `detach()`, `ensureReady()`, `addRow({action, sku, qty, itemName, barcode, barcode2, counted})` |
 | `backupGap.js` | מצב גיבוי, סנאפשוט אחרי פער, ועצירה לפני פעולה | `backupStatusFromStore`, `needsSnapshot`, `shouldBlockAction` |
-| `settings.js` | הגדרות ב-`localStorage` | `init`, `get`, `set`, `open` (פותח `Feedback.form`), `reloadDefault`. המפתחות: `continuousMode`, `maxTableSize`. מפתח לא מוכר נזרק בטעינה. «התראה על מוצר לא קיים» נשמרת דרך `countPrefs`, לא כאן |
+| `settings.js` | הגדרות ב-`localStorage` | `init`, `get`, `set`, `open` (פותח `Feedback.form`), `reloadDefault`. המפתחות: `continuousMode`, `maxTableSize`, `showTooltips`. מפתח לא מוכר נזרק בטעינה. «התראה על מוצר לא קיים» נשמרת דרך `countPrefs`, לא כאן. `showTooltips` כבוי מוסיף `tooltips-off` על `html` |
 | `countPrefs.js` | דגל קובץ קטלוג + התראה על מוצר לא קיים | `alertOn()`, `load(catalogSize)`, `noteCatalogImported()`, `noteCatalogDeleted()`, `setAlert(value)`, `noteSessionReset({keepCatalog})` |
 | `countSession.js` | ספירה פעילה: מזהה, פתיחה, מחיקה | `hasData()`, `hasCountData()`, `begin()`, `ensureMeta()`, `apply({keepCatalog})` |
 | `countMeta.js` | כללי «יש נתונים» ומזהה חדש | `hasSessionData`, `hasCountData`, `createCountMeta` |
@@ -241,11 +241,12 @@ type item = { sku?: string|number, name?: string, barcode?: string, barcode2?: s
 | קובץ | אחריות |
 |---|---|
 | `modalsManager.js` | אוסף מודולי ה-ui ב-`Modals`: `import`, `duplicate`, `homeScreen`, `counterScreen` |
-| `home.js` | מסך הבית: מעבר לספירה, חיבור גיבוי, טעינת CSV, ייצוא (בחירה ב-`Feedback.menu`), תפריט המבורגר, הגדרות, הוספת קטלוג ומחיקת קטלוג. `refresh` מעדכן את סטטוס הקטלוג לפי הגודל ולפי ההתראה, ואת תווית הכפתור הראשי. כפתור הגיבוי מתעדכן מ-`state.js` |
-| `counter.js` | מסך הספירה: מאזינים לשדות, `addInventory(overwrite)`, `renderTable(highlightTs)`, השלמה לשם מ-3 תווים. מחזיק את ה-sku הנבחר במשתנה מודול `sku`. `fillSelectedProduct` ממלא ברקוד ושם בכל בחירת מוצר |
-| `sessionActions.js` | פתיחת מסך, ספירה חדשה, סגירה ואיפוס, מחיקת קטלוג (`openCountScreen`, `startNewCount`, `closeAndReset`, `deleteCatalogFromMenu`). `downloadCsv` גם מייצוא מסך הבית |
+| `home.js` | מסך הבית: מעבר לספירה, חיבור גיבוי, טעינת CSV, ייצוא (בחירה ב-`Feedback.menu`), תפריט המבורגר, הגדרות, הוספת קטלוג ומחיקת קטלוג. `refresh` מעדכן את סטטוס הקטלוג לפי הגודל ולפי ההתראה, ואת תווית הכפתור הראשי. כפתור הגיבוי מתעדכן מ-`state.js`. התפריט נפתח רק מהבית: המבורגר בשמאל הכותרת, סגירה בהמבורגר, בלחיצה מחוץ לתפריט, ב-× וב-Escape. לחיצה בתוך התפריט שלא על כפתור פעולה משאירה אותו פתוח. לחיצה על פריט פעולה סוגרת אותו. `showHomeHeader` / `showCountHeader` מחליפים את תוכן הכותרת המשותפת |
+| `counter.js` | מסך הספירה: מאזינים לשדות, `addInventory(overwrite)`, `renderTable(highlightTs)`, השלמה לשם מ-3 תווים. מחזיק את ה-sku הנבחר במשתנה מודול `sku`. `fillSelectedProduct` ממלא ברקוד ושם בכל בחירת מוצר. אנדו ורידו בכותרת, מימין. כפתור החזרה משמאל |
+| `sessionActions.js` | פתיחת מסך, ספירה חדשה, סגירה ואיפוס, מחיקת קטלוג (`openCountScreen`, `startNewCount`, `closeAndReset`, `deleteCatalogFromMenu`). `downloadCsv` גם מייצוא מסך הבית. פתיחת הספירה והחזרה הביתה מחליפות כותרת |
 | `wizardImport.js` | אשף ייבוא הקטלוג: קריאה → עיבוד → תצוגה מקדימה של 3 שורות → בחירת עמודות → `convertToObject` → `Catalog.load` |
 | `duplicateBarcode.js` | בחירה בין כמה מוצרים, מברקוד או משם, דרך `Feedback.menu`. הכותרת לפי סוג החיפוש. כל כפתור: שם, ברקוד, ומק"ט של הקופה. מק"ט פנימי לא מוצג. ביטול מחזיר `undefined` |
+| `announce.js` | כותב משפט לקריין המוסתר `#announcer` בסוף הדף. רמזי השגיאה של הספירה עוברים לשם. טוסטים של Feedback מוקראים על ידי הספרייה |
 
 ---
 
@@ -327,7 +328,7 @@ DOM → UI → init לכל מודול ui → IndexedDB → `countSession.ensureM
 17. **כתיבה לקובץ הגיבוי.** תוקן: תור אחד, והקוד מוסיף שורות בסוף (`seek`). Chrome עדיין מעתיק את הקובץ לקובץ swap ומחליף אותו בסגירה.
 18. **`reconnectBackup`.** תוקן: החיבור משתמש ב-handle שבמודול וב-IndexedDB.
 19. **הצגת שם מוצר.** תוקן: `renderTable` וטבלת האשף כותבים ב-`textContent` / `innerText`. אין `innerHTML` של נתוני משתמש ב-`src/`.
-20. **טבלת האחרונים** נשמרת ב-`undo` ונטענת ברענון. ביטול: כפתור "בטל פעולה אחרונה", או Ctrl+Z כשהפוקוס לא בשדה קלט. ביצוע מחדש: כפתור "בצע שוב", או Ctrl+Y.
+20. **טבלת האחרונים** נשמרת ב-`undo` ונטענת ברענון. ביטול: סמל בכותרת הספירה, או Ctrl+Z כשהפוקוס לא בשדה קלט. ביצוע מחדש: סמל בכותרת, או Ctrl+Y.
 21. **AudioContext.** תוקן: כל `click` וכל `keydown` במסמך קוראים ל-`Sounder.unlock` ב-capture, לפני ה-handler. נגיעה במסך מגיעה כ-`click`, בלי מאזין `touch` נפרד. אם ההקשר תלוי, `resume` מתחיל בתוך המחווה. הניגון ממתין לאותו `resume` אם ההקשר עדיין תלוי.
 22. **ייצוא CSV ממסך הבית.** תוקן: אותו `downloadCsv` כמו בספירה חדשה ובסגירה — `text/csv;charset=utf-8`, שחרור ה-URL אחרי 1.5 שניות.
 
@@ -365,7 +366,7 @@ DOM → UI → init לכל מודול ui → IndexedDB → `countSession.ensureM
 | גיבוי לקובץ | `src/core/logger.js`, כללי הפער ב-`src/core/backupGap.js` |
 | סטטוס גיבוי ושאר מצבי המערכת | `src/state.js` |
 | ייבוא CSV | `src/ui/wizardImport.js` + `src/services/csv.js` |
-| הגדרות | `src/core/settings.js` (`defaultSettings`, `designSettings`, מפתחות `continuousMode` ו-`maxTableSize`). «התראה על מוצר לא קיים» לא כאן ב-`localStorage` אלא ב-`countPrefs.js` |
+| הגדרות | `src/core/settings.js` (`defaultSettings`, `designSettings`, מפתחות `continuousMode`, `maxTableSize` ו-`showTooltips`). «התראה על מוצר לא קיים» לא כאן ב-`localStorage` אלא ב-`countPrefs.js` |
 | אחרונים בטבלה וביטול | `src/core/actionLog.js`, `src/core/undoLog.js`, `src/ui/counter.js` |
 | מבנה אובייקט UI וטיפוס item | `doc/global.d.ts` |
 | רשימת משימות של המפתח | `משימות.txt` |

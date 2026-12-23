@@ -12,42 +12,75 @@
 
 <body>
     <div class="app-container">
-        <!-- ================= מסך הבית ================= -->
-        <div id="homeScreen" class="screen col active">
-
-            <div id="hamburgerMenu" class="side-menu">
-                <div class="menu-header">
-                    <h2>תפריט מערכת</h2>
-                    <button id="closeHamburgerBtn" class="icon-close-btn">&times;</button>
-                </div>
-                <div class="menu-content">
-                    <button id="exportBtn" class="menu-item">📥 ייצוא נתונים</button>
-                    <button id="startNewCountBtn" class="menu-item warning">התחל ספירה חדשה</button>
-                    <button id="closeCountBtn" class="menu-item warning">סגירת ספירה ואיפוס</button>
-                    <button id="installAppMenuBtn" class="menu-item">⬇️ התקן אפליקציה</button>
-                    <hr />
-                    <button id="reloadCatalogBtn" class="menu-item">הוסף קטלוג מוצרים</button>
-                    <button id="deleteCatalogBtn" class="menu-item warning">מחק קטלוג</button>
-                    <button id="changeBackupBtn" class="menu-item warning">☁️ החלף קובץ גיבוי</button>
-                    <button id="restoreBackupBtn" class="menu-item warning">שחזור מגיבוי</button>
-                    <hr />
-                    <button id="openSettingsBtn" class="menu-item">⚙️ הגדרות</button>
-                </div>
-            </div>
-
-            <div class="flex between" style="margin-bottom: 24px; border-bottom: 1px solid var(--ui-border);">
-                <div class="flex">
-                    <span style="font-size: 2.5rem;">📦</span>
+        <header class="app-header">
+            <div id="homeHeader" class="app-header-row">
+                <div class="app-header-brand">
+                    <span class="app-header-mark" aria-hidden="true">📦</span>
                     <div>
-                        <h1 style="margin: 0; color: var(--ui-primary);">ספירת מלאי</h1>
-                        <p id="catalogStatus" style="margin: 0; color: var(--ui-text-muted); font-size: 14px;">התחל
-                            בעבודה...</p>
+                        <h1>ספירת מלאי</h1>
+                        <p id="catalogStatus" tabindex="0">
+                            <span class="catalog-status-mark" aria-hidden="true">⚠️</span>
+                            <span class="catalog-status-text">התחל בעבודה...</span>
+                        </p>
                     </div>
                 </div>
-                <button id="openHamburgerBtn" class="btn btn-icon"
-                    style="font-size: 20px; color: var(--ui-text-muted); background: none;">☰</button>
+                <button type="button" id="openHamburgerBtn" class="app-header-btn"
+                    aria-label="תפריט" aria-expanded="false" aria-controls="hamburgerMenu"
+                    data-tooltip="תפריט">☰</button>
             </div>
+            <div id="countHeader" class="app-header-row hidden">
+                <div class="app-header-history">
+                    <button type="button" id="undoBtn" class="app-header-btn"
+                        aria-label="בטל פעולה אחרונה" data-tooltip="בטל פעולה אחרונה">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M9 8H5V4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M5 8a8 8 0 1 1-1.2 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                        </svg>
+                    </button>
+                    <button type="button" id="redoBtn" class="app-header-btn"
+                        aria-label="בצע שוב" data-tooltip="בצע שוב">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M15 8h4V4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M19 8a8 8 0 1 0 1.2 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                        </svg>
+                    </button>
+                </div>
+                <h2 class="app-header-title">מצב ספירה פעיל</h2>
+                <button type="button" id="endScanBtn" class="app-header-btn"
+                    aria-label="חזרה לבית" data-tooltip="חזרה לבית">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
 
+        <div id="hamburgerMenu" class="side-menu" role="dialog"
+            aria-labelledby="menuTitle" aria-hidden="true" inert>
+            <div class="menu-header">
+                <h2 id="menuTitle">תפריט מערכת</h2>
+                <button type="button" id="closeHamburgerBtn" class="icon-close-btn"
+                    aria-label="סגור תפריט" data-tooltip="סגור תפריט">&times;</button>
+            </div>
+            <div class="menu-content">
+                <p class="menu-group">ספירה</p>
+                <button type="button" id="exportBtn" class="menu-item">ייצוא נתונים</button>
+                <button type="button" id="startNewCountBtn" class="menu-item">התחל ספירה חדשה</button>
+                <button type="button" id="closeCountBtn" class="menu-item">סגירת ספירה ואיפוס</button>
+                <p class="menu-group">קטלוג</p>
+                <button type="button" id="reloadCatalogBtn" class="menu-item">הוסף קטלוג מוצרים</button>
+                <button type="button" id="deleteCatalogBtn" class="menu-item">מחק קטלוג</button>
+                <p class="menu-group">גיבוי</p>
+                <button type="button" id="changeBackupBtn" class="menu-item">החלף קובץ גיבוי</button>
+                <button type="button" id="restoreBackupBtn" class="menu-item">שחזור מגיבוי</button>
+                <p class="menu-group">מערכת</p>
+                <button type="button" id="installAppMenuBtn" class="menu-item">התקן אפליקציה</button>
+                <button type="button" id="openSettingsBtn" class="menu-item">הגדרות</button>
+            </div>
+        </div>
+
+        <!-- ================= מסך הבית ================= -->
+        <div id="homeScreen" class="screen col active">
             <div class="grid-even-cols" id="actionTagsContainer"
                 style="margin-bottom: 32px; max-width: 400px; margin-inline: auto;">
                 <label for="csvInput" id="loadCatalogBtn" class="tag primary"
@@ -70,25 +103,12 @@
                     <span id="startScanLabel">המשך בספירה</span>
                 </button>
             </div>
-
-            <div id="catalogLoading" class="catalog-loading hidden" role="status">
-                <div class="catalog-loading-spinner"></div>
-                <span>טוען קובץ...</span>
-            </div>
         </div>
 
 
         <!-- ================= מסך ספירה ================= -->
         <div id="scanScreen" class="screen">
             <div class="flex col stretch">
-                <div class="flex between">
-                    <h2 style="margin: 0; color: var(--ui-primary);">מצב ספירה פעיל</h2>
-                    <div class="flex">
-                        <button id="closeCountScreenBtn" class="btn outline">סגירת ספירה ואיפוס</button>
-                        <button id="endScanBtn" class="btn outline">⬅️ סיימתי להיום</button>
-                    </div>
-                </div>
-
                 <div class="card flex evenly">
                     <span class="flex col">📦 פריטים שונים
                         <strong id="statUnique" style="font-size: 24px; color: var(--ui-primary);">0</strong>
@@ -107,7 +127,7 @@
                         <div class="barcode-field">
                             <div class="field-control">
                                 <input type="text" id="barcodeInput" autocomplete="off" autofocus placeholder="המתן לסריקה...">
-                                <button type="button" id="scanBarcodeBtn" class="field-tool" aria-label="סריקת ברקוד">
+                                <button type="button" id="scanBarcodeBtn" class="field-tool" aria-label="סריקת ברקוד" data-tooltip="סריקת ברקוד">
                                     <svg viewBox="0 0 24 24" aria-hidden="true">
                                         <path d="M4 8V5h3M16 5h3v3M20 16v3h-3M8 20H5v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                                         <path d="M7 12h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
@@ -121,7 +141,7 @@
                         <div class="name-field">
                             <div class="field-control">
                                 <input type="text" id="nameInput" autocomplete="off">
-                                <button type="button" id="searchNameBtn" class="field-tool" aria-label="חיפוש לפי שם">
+                                <button type="button" id="searchNameBtn" class="field-tool" aria-label="חיפוש לפי שם" data-tooltip="חיפוש לפי שם">
                                     <svg viewBox="0 0 24 24" aria-hidden="true">
                                         <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/>
                                         <path d="M16 16l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
@@ -136,7 +156,7 @@
                         <div class="qty-field">
                             <div class="field-control">
                                 <input type="number" id="qtyInput" value="1" min="1">
-                                <button type="button" id="openQtyCalcBtn" class="field-tool" aria-label="מחשבון כמות">
+                                <button type="button" id="openQtyCalcBtn" class="field-tool" aria-label="מחשבון כמות" data-tooltip="מחשבון כמות">
                                     <svg viewBox="0 0 24 24" aria-hidden="true">
                                         <rect x="5" y="3" width="14" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/>
                                         <path d="M8 7.5h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
@@ -154,8 +174,6 @@
                             style="flex: 1; border-color: var(--ui-warning); color: var(--ui-warning);">
                             ✏️ עדכון ידני
                         </button>
-                        <button id="undoBtn" class="btn outline" style="flex: 1;">בטל פעולה אחרונה</button>
-                        <button id="redoBtn" class="btn outline" style="flex: 1;">בצע שוב</button>
                     </div>
                 </div>
 
@@ -179,7 +197,7 @@
             <div class="field-sheet-card">
                 <div class="flex between">
                     <h3 id="barcodeScanTitle">סריקת ברקוד</h3>
-                    <button type="button" id="closeBarcodeScanBtn" class="icon-close-btn" aria-label="סגירה">&times;</button>
+                    <button type="button" id="closeBarcodeScanBtn" class="icon-close-btn" aria-label="סגירה" data-tooltip="סגירה">&times;</button>
                 </div>
                 <div class="scan-frame"></div>
                 <p class="scan-note">צילום מהמצלמה יחובר כאן</p>
@@ -220,7 +238,7 @@
                     <button type="button" data-digit="1">1</button>
                     <button type="button" data-digit="2">2</button>
                     <button type="button" data-digit="3">3</button>
-                    <button type="button" id="calcBackspace" aria-label="מחיקה">⌫</button>
+                    <button type="button" id="calcBackspace" aria-label="מחיקה" data-tooltip="מחיקה">⌫</button>
                     <button type="button" data-digit="0" class="calc-zero">0</button>
                 </div>
                 <div class="calc-actions">
@@ -228,6 +246,11 @@
                     <button type="button" id="calcCancelBtn" class="btn outline">ביטול</button>
                 </div>
             </div>
+        </div>
+
+        <div id="catalogLoading" class="catalog-loading hidden" role="status">
+            <div class="catalog-loading-spinner"></div>
+            <span>טוען קובץ...</span>
         </div>
     </div>
 
@@ -284,6 +307,7 @@
         </div>
     </div>
 
+    <span id="announcer" class="visually-hidden" aria-live="polite"></span>
     <script type="module" src="/src/app.js"></script>
 </body>
 

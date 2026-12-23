@@ -7,9 +7,9 @@ import { Catalog } from "../core/catalog.js";
 import { actionLog } from "../core/actionLog.js";
 import { Feedback } from '@simcha-adler/feedback-ui';
 import { Sounder } from "../services/sounds.js";
-import { closeAndReset } from "./sessionActions.js";
 import { Modals } from "./modalsManager.js";
 import { barcodeForDisplay, productChoiceLabel } from "../core/skuId.js";
+import { announce } from "./announce.js";
 const Modal = primaryUI.scanScreen;
 const UI = primaryUI.COUNTER;
 
@@ -28,6 +28,7 @@ function loadListeners() {
     UI.endScanBtn.whenClick(() => {
         Modal.removeClass('active');
         primaryUI.homeScreen.addClass('active');
+        Modals.homeScreen.showHomeHeader();
         Modals.homeScreen.refresh();
     });
 
@@ -190,10 +191,6 @@ function loadListeners() {
         redoLast();
     });
 
-    UI.closeCountBtn.whenClick(() => {
-        closeAndReset();
-    });
-
     document.when('keydown', (e) => {
         if (!(e.ctrlKey || e.metaKey)) return;
         const key = String(e.key).toLowerCase();
@@ -325,6 +322,7 @@ function confirmQtyCalc() {
         const loose = packNumber(packText.loose);
         if (packs > 0 && per === 0) {
             UI.calcPackHint.classList.remove('hidden');
+            announce(UI.calcPackHint.textContent || '');
             return;
         }
         UI.qtyInput.value = String(packTotal(per, packs, loose));
@@ -488,6 +486,7 @@ function forgetSelection(keep) {
 
 function showMissingProduct() {
     UI.missingProductHint.classList.remove('hidden');
+    announce(UI.missingProductHint.textContent || '');
 }
 
 function hideMissingProduct() {
@@ -496,6 +495,7 @@ function hideMissingProduct() {
 
 function showEmptyItemHint() {
     UI.emptyItemHint.classList.remove('hidden');
+    announce(UI.emptyItemHint.textContent || '');
 }
 
 function hideEmptyItemHint() {
@@ -504,6 +504,7 @@ function hideEmptyItemHint() {
 
 function showNameEmptyHint() {
     UI.nameEmptyHint.classList.remove('hidden');
+    announce(UI.nameEmptyHint.textContent || '');
 }
 
 function hideNameEmptyHint() {

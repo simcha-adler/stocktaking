@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { catalogStatusText, splitCatalogDelete } from '../../src/core/catalogDelete.js';
+import { catalogStatusMark, catalogStatusText, splitCatalogDelete } from '../../src/core/catalogDelete.js';
 
 describe('מחיקת קטלוג', () => {
     it('משאירה מוצר שנספר או שיש עליו כמות, ומוחקת את השאר', () => {
@@ -20,5 +20,10 @@ describe('סטטוס קטלוג בבית', () => {
         expect(catalogStatusText(0, false)).toContain('סרוק ברקודים ללא שמות');
         expect(catalogStatusText(0, true)).toContain('טופס יצירה');
         expect(catalogStatusText(2, false)).toBe('✅ קטלוג טעון (2 מוצרים)');
+    });
+
+    it('במסך צר נשאר רק הסמל של טעון או לא טעון', () => {
+        expect(catalogStatusMark(0)).toBe('⚠️');
+        expect(catalogStatusMark(2)).toBe('✅');
     });
 });
